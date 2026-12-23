@@ -30,7 +30,9 @@ const levels=[
 ]
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
-function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}\nfunction safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}\nlet levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
+function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
+function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
