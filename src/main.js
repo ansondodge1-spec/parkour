@@ -68,7 +68,7 @@ function loadLevel(index){
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})})
- l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,moving:true})})
+ l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
  const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
@@ -105,7 +105,7 @@ function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
- const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);if(p.ridingPlatform)p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
+ const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
  const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=forward?-(now<dashUntil?8.2:5.1):reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
