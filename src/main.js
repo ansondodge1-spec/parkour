@@ -19,10 +19,9 @@ app.innerHTML=`
    </div><div class="stage-foot"><span>TIP: TIME YOUR JUMPS • USE DASH TO CLEAR GAPS</span><span>BEST <b id="best">—</b></span></div>
   </section>
  </section>
- <footer class="commentary"><div class="mic">♫</div><div><small>LIVE COMMENTARY</small><p id="commentary">Bolt: “Welcome to the 3D league! Pip, try not to get dizzy.”</p></div><span class="on-air">ON AIR</span></footer>
 </main>`
 const $=id=>document.getElementById(id)
-const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),commentary=$('commentary'),bestEl=$('best')
+const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),bestEl=$('best')
 const levels=[
  {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:76,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-2.8,0,-5,3.5,0,3],[-.3,1,-10,3,0,3],[2.3,1,-15,3.5,0,3],[1,0,-20,3,0,3],[-1.7,1,-25,3,0,3],[-2.6,1,-30,3,0,3],[.2,0,-35,3.5,0,3],[2.5,1,-40,3,0,3],[1,0,-45,3.5,0,3],[-1.8,1,-50,3,0,3],[-2,0,-56,4,0,4],[0,0,-72,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34},
  {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2,1,-5,3,0,3],[-1,1,-10,3,0,3],[-2,2,-15,3,0,3],[1,1,-20,3,0,3],[2.5,2,-25,3,0,3],[0,1,-30,3,0,3],[-2,1,-35,3,0,3],[-1,2,-40,3,0,3],[2,1,-45,3,0,3],[2,0,-51,3,0,3],[-1,1,-57,3,0,3],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37},
@@ -32,7 +31,7 @@ let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMesh
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set()
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -91,7 +90,7 @@ function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]&&(k===' '||k==='arrowup'||k==='w'))jump();if(!keys[k]&&(k==='shift'||k==='shiftleft'||k==='shiftright'))dash();if(!keys[k]&&k==='escape')togglePause();keys[k]=true;if(k==='r'){$('restart').click()}})
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if([' ','arrowup','w'].includes(e.key.toLowerCase())&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const down=e=>{e.preventDefault();btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{e.preventDefault();btn.classList.remove('pressed');if(c!=='jump')touch[c]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))})
-function say(s){commentary.textContent=s;lastComment=performance.now()}
+function say(s){/* Commentary is disabled. */}
 function respawn(){const support=[...platformMeshes,...movingMeshes].filter(q=>Math.abs(checkpointZ-q.z)<q.d/2+.25&&Math.abs(checkpointX-q.x)<q.w/2+.25).sort((a,b)=>Math.abs(checkpointZ-a.z)-Math.abs(checkpointZ-b.z))[0];player.x=checkpointX;player.y=support?support.mesh.position.y+.06:.06;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=false;player.ridingPlatform=null;player.airJumps=1;say('Pip: “A rewind! The checkpoint technology is really something.”')}
 function update(dt){
  if(!started||finished||paused)return
