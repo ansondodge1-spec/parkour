@@ -54,3 +54,48 @@ canvas{touch-action:none}
  .touch-controls{display:flex}
  button{ -webkit-tap-highlight-color:transparent }
 }
+
+
+/* Three-dimensional course presentation */
+#game-host{position:relative;min-height:420px;height:min(62vw,620px);background:#172d49;overflow:hidden;isolation:isolate}
+#game-host>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#game-host .start-overlay,#game-host .finish-overlay{z-index:5}
+#game-host .touch-controls{z-index:4}
+.stage-wrap{overflow:hidden}
+.stage-head{position:relative;z-index:2}
+@media(max-width:800px){
+ .game-layout{grid-template-columns:1fr;gap:12px}
+ .side-panel{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:3px;padding:0}
+ .side-panel>.eyebrow,.side-panel>.intro{grid-column:1}
+ .side-panel h1{font-size:43px;line-height:.84;margin:5px 0 7px}
+ .side-panel .intro{font-size:11px;line-height:1.45;margin:0;max-width:250px}
+ .stat-grid{grid-column:2;grid-row:1/3;margin:8px 0;align-self:center}
+ .stat-grid div{padding:9px}
+ .stat-grid strong{font-size:22px}
+ .progress-wrap,.controls,.restart{display:none}
+ #game-host{height:clamp(380px,72vw,570px);min-height:380px}
+ .touch-controls{display:flex}
+ .stage-head,.stage-foot{height:39px;font-size:8px;padding:0 10px;letter-spacing:.8px}
+ .stage-foot{height:36px}
+ .commentary{padding:11px 12px;gap:10px}
+ .commentary p{font-size:11px;line-height:1.4}
+ .on-air{display:none}
+}
+@media(max-width:480px){
+ .shell{padding:12px}
+ .topbar{padding-bottom:13px}
+ .brand{font-size:18px;gap:8px}
+ .brand-icon{width:34px;height:34px;border-radius:10px}
+ .top-stats{font-size:7px;gap:8px;letter-spacing:1px}
+ .side-panel h1{font-size:38px}
+ .side-panel .intro{font-size:10px}
+ #game-host{height:64vh;min-height:410px;max-height:590px}
+ .touch-controls{bottom:12px;padding:0 12px}
+ .touch-btn{width:58px;height:58px;border-radius:17px}
+ .jump-btn{width:76px;height:76px;border-radius:50%}
+ .start-card{width:min(245px,calc(100% - 32px));padding:20px}
+ .start-card h2{font-size:49px}
+ .finish-card{width:min(270px,calc(100% - 32px))}
+ .stage-head #status{font-size:7px}
+}
+@media(hover:none) and (pointer:coarse){.touch-controls{display:flex}button{-webkit-tap-highlight-color:transparent}}
