@@ -63,8 +63,6 @@ function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
  const platformMat=mat(0x304d69),edgeMat=mat(l.accent,.32,.45),groundMat=mat(0x17263b)
- // Decorative distant towers and floating clouds
- for(let i=0;i<32;i++){const x=(i%8-4)*6+(Math.sin(i*8)*1.3),z=-i*4-4,h=2+(i*17%8);const tower=box(1.5,h,1.5,mat(i%2?0x263f5b:0x1e354e),x,h/2-1,z);tower.castShadow=false}
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})})
