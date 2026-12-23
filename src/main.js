@@ -29,7 +29,7 @@ const levels=[
  {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3,0,3],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42}
 ]
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
-let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0}
+let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 let levelIndex=0,keys={},touch={left:false,right:false,jump:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(localStorage.getItem('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
@@ -74,7 +74,7 @@ function loadLevel(index){
  // checkpoint marker
  box(.12,2,.12,mat(0xffffff),-3,1,l.checkpoint);box(.95,.5,.12,mat(0xffd16d),-2.5,1.7,l.checkpoint)
  checkpointZ=2;checkpointX=0;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
- player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0};robot.position.set(0,0,2)
+ player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,0,2)
  camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
 function resize(){if(!renderer)return;const r=host.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
@@ -86,7 +86,7 @@ $('restart').onclick=()=>{loadLevel(levelIndex);begin()}
 $('next-level').onclick=()=>{if(levelIndex<levels.length-1){loadLevel(levelIndex+1);begin()}else{loadLevel(0);begin()}}
 function jump(){if(started&&!finished&&!paused)player.jumpBuffer=.18}
 function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){dashUntil=now+720;dashReadyAt=now+4300;say('Bolt: “Turbo boost! Someone tell the clouds to move.”')}}
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]&&(k===' '||k==='arrowup'||k==='w'))jump();if(!keys[k]&&(k==='shift'||k==='shiftleft'||k==='shiftright'))dash();if(k==='escape')togglePause();keys[k]=true;if(k==='r'){$('restart').click()}})
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]&&(k===' '||k==='arrowup'||k==='w'))jump();if(!keys[k]&&(k==='shift'||k==='shiftleft'||k==='shiftright'))dash();if(!keys[k]&&k==='escape')togglePause();keys[k]=true;if(k==='r'){$('restart').click()}})
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if([' ','arrowup','w'].includes(e.key.toLowerCase())&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const down=e=>{e.preventDefault();btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{e.preventDefault();btn.classList.remove('pressed');if(c!=='jump')touch[c]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){commentary.textContent=s;lastComment=performance.now()}
@@ -95,21 +95,22 @@ function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
- const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt)
+ const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);if(p.ridingPlatform)p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
  p.vz=-(now<dashUntil?8.2:5.1)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
- if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.jumpBuffer=0}
+ if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldY=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
- const all=[...platformMeshes,...movingMeshes];p.onGround=false
- for(const plat of all){const m=plat.mesh,top=m.position.y+.15;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;if(plat.moving){p.x+= (m.position.x-plat.lastX)||0}}plat.lastX=m.position.x}
+ const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
+ for(const plat of all){const m=plat.mesh,top=m.position.y+.15;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
+ p.ridingPlatform=landedOn
  if(p.y< -7)respawn()
  if(p.z<l.checkpoint&&checkpointZ===2){checkpointZ=l.checkpoint;checkpointX=p.x;say('Bolt: “Checkpoint activated! That is one less reason to panic.”')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
  // platform movement
- movingMeshes.forEach(m=>{m.lastX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range})
+ movingMeshes.forEach(m=>{const oldX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range;m.lastX=oldX})
  robot.position.set(p.x,p.y,p.z);robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,steer*.18,dt*7)
  const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0
  robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
