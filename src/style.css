@@ -125,3 +125,43 @@ canvas{touch-action:none}
 .move-pad [data-control="back"]{grid-column:2;grid-row:2}
 .move-pad [data-control="right"]{grid-column:3;grid-row:2}
 @media(max-width:800px){.move-pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px}}
+
+
+/* Compact touch layout for narrow phones and landscape play */
+@media(max-width:380px){
+ .shell{padding:8px}
+ .game-layout{padding-top:10px;gap:8px}
+ .side-panel h1{font-size:34px}
+ .side-panel .intro{font-size:9px}
+ .stat-grid{gap:6px}
+ .stat-grid div{padding:7px}
+ .stat-grid small{font-size:8px}
+ .stat-grid strong{font-size:19px}
+ #game-host{height:62svh;min-height:360px}
+ .touch-controls{padding:0 8px;bottom:8px}
+ .move-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:5px}
+ .touch-btn{width:44px;height:44px;border-radius:13px;font-size:18px}
+ .right-pad{gap:6px}
+ .dash-btn{width:46px;height:46px;font-size:8px}
+ .jump-btn{width:62px;height:62px;font-size:10px}
+}
+@media(max-height:520px) and (orientation:landscape) and (max-width:900px){
+ .shell{padding:6px 10px}
+ .topbar{padding-bottom:6px}
+ .brand-icon{width:28px;height:28px}
+ .game-layout{grid-template-columns:150px minmax(0,1fr);gap:10px;padding:8px 0}
+ .side-panel{display:block}
+ .side-panel>.eyebrow{font-size:8px}
+ .side-panel h1{font-size:34px;margin:5px 0}
+ .side-panel .intro{font-size:9px}
+ .stat-grid{display:grid;grid-template-columns:1fr 1fr;margin:8px 0}
+ .stat-grid div{padding:6px}
+ .stat-grid strong{font-size:17px}
+ #game-host{height:calc(100svh - 112px);min-height:250px;max-height:none}
+ .touch-controls{bottom:6px;padding:0 8px}
+ .move-pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}
+ .touch-btn{width:42px;height:42px;font-size:16px}
+ .dash-btn{width:44px;height:44px;font-size:8px}
+ .jump-btn{width:58px;height:58px}
+ .progress-wrap,.controls,.restart{display:none}
+}
