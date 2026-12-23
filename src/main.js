@@ -72,8 +72,13 @@ function loadLevel(index){
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
  const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
- // checkpoint marker
- box(.12,2,.12,mat(0xffffff),-3,1,l.checkpoint);box(.95,.5,.12,mat(0xffd16d),-2.5,1.7,l.checkpoint)
+ // Checkpoint marker sits directly on the nearest solid course platform.
+ const checkpointPlatform=l.platforms.reduce((best,p)=>!best||Math.abs(p[2]-l.checkpoint)<Math.abs(best[2]-l.checkpoint)?p:best,null);
+ const checkpointXOnPlatform=checkpointPlatform[0]-checkpointPlatform[3]/2+.28;
+ const checkpointY=checkpointPlatform[1]+.06;
+ const checkpointMarkerZ=checkpointPlatform[2];
+ box(.12,2,.12,mat(0xffffff),checkpointXOnPlatform,checkpointY+1,checkpointMarkerZ);
+ box(.95,.5,.12,mat(0xffd16d),checkpointXOnPlatform+.5,checkpointY+1.7,checkpointMarkerZ);
  checkpointZ=2;checkpointX=0;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
  player={x:0,y:.06,z:2,vx:0,vy:0,vz:0,onGround:true,coyote:.13,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,.06,2)
  lookYaw=0;lookPitch=0;camera.position.set(0,4,9);camera.lookAt(0,1,-4)
