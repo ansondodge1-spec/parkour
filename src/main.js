@@ -39,10 +39,10 @@ function box(w,h,d,material,x,y,z,parent=worldGroup){const mesh=new THREE.Mesh(n
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x172d49);scene.fog=new THREE.Fog(0x172d49,24,85)
  camera=new THREE.PerspectiveCamera(58,1,.1,150);camera.position.set(0,5,10)
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();started=false;showFatalError(new Error('The browser lost the 3D graphics context. Reload the page; if this repeats, enable hardware acceleration in Chrome.'))});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.prepend(renderer.domElement)
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();started=false;showFatalError(new Error('The browser lost the 3D graphics context. Reload the page; if this repeats, enable hardware acceleration in Chrome.'))});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.setClearColor(0x172d49,1);renderer.domElement.style.position='absolute';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='1';renderer.domElement.style.display='block';host.prepend(renderer.domElement)
  scene.add(new THREE.HemisphereLight(0xbfe8ff,0x253044,2.0))
- const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-7,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun)
- clock=new THREE.Clock();buildRobot();loadLevel(0);resize();window.addEventListener('resize',resize);animate()
+ const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-7,14,8);sun.castShadow=false;scene.add(sun)
+ clock=new THREE.Clock();buildRobot();loadLevel(0);resize();window.addEventListener('resize',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(host);animate()
 }
 function buildRobot(){
  robot=new THREE.Group();const bodyMat=mat(0x26bfae,.32,.45),lightMat=mat(0xe1fff8,.3,.25),darkMat=mat(0x183149,.45,.35),goldMat=mat(0xffd16d,.3,.45)
@@ -60,7 +60,7 @@ function buildRobot(){
 }
 function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[]}
 function loadLevel(index){
- levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);scene.fog.color.setHex(l.theme)
+ levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
  const platformMat=mat(0x304d69),edgeMat=mat(l.accent,.32,.45),groundMat=mat(0x17263b)
  // Decorative distant towers and floating clouds
@@ -78,7 +78,7 @@ function loadLevel(index){
  player={x:0,y:.06,z:2,vx:0,vy:0,vz:0,onGround:true,coyote:.13,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,.06,2)
  camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
-function resize(){if(!renderer)return;const r=host.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
+function resize(){if(!renderer)return;const r=host.getBoundingClientRect();const w=Math.max(1,Math.floor(r.width)),h=Math.max(1,Math.floor(r.height));renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix()}
 function begin(){
  try{
   if(!renderer||!scene||!camera)throw new Error('The 3D course did not finish initializing. Refresh the page and try again.');
