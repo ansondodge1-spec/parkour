@@ -120,5 +120,19 @@ function update(dt){
  const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
 function completeLevel(){finished=true;statusEl.textContent='COURSE COMPLETE';if(!best||elapsed<best){best=elapsed;localStorage.setItem('roborun-3d-best',String(best));bestEl.textContent=formatTime(best)}$('finish-label').textContent=levelIndex===levels.length-1?'TOUR COMPLETE':'COURSE COMPLETE';$('finish-stats').textContent='TIME '+formatTime(elapsed)+' • '+collected.size+'/5 ENERGY STARS'+(best&&elapsed===best?' • NEW BEST!':'');$('next-level').textContent=levelIndex===levels.length-1?'PLAY TOUR AGAIN ↻':'NEXT COURSE →';finishOverlay.classList.remove('hidden');say(levelIndex===levels.length-1?'Pip: “Three courses cleared! I am officially impressed and slightly dizzy.”':'Bolt: “Finish gate! Another course conquered. Pip, take notes.”')}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
-init()
+function showFatalError(error){
+ const target=$('game-host')||app;
+ if(!target)return;
+ let panel=document.getElementById('runtime-error');
+ if(!panel){panel=document.createElement('div');panel.id='runtime-error';panel.style.cssText='position:absolute;z-index:20;inset:12px;display:flex;align-items:center;justify-content:center;padding:24px;background:#081522ee;color:#f4f8fa;border:1px solid #ef987f;border-radius:12px;font:14px/1.6 system-ui,sans-serif;white-space:pre-wrap;overflow:auto';target.appendChild(panel)}
+ const message=error?.stack||error?.message||String(error);
+ panel.textContent='ROBO RUN COULD NOT START\n\n'+message+'\n\nTry refreshing the page. If this continues, send this error message to support.';
+ console.error('Robo Run runtime error:',error);
+}
+window.addEventListener('error',event=>showFatalError(event.error||event.message));
+window.addEventListener('unhandledrejection',event=>showFatalError(event.reason));
+function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}catch(error){showFatalError(error);started=false;paused=true}}
+try{
+ if(!window.WebGLRenderingContext){throw new Error('WebGL is not available in this browser. Enable hardware acceleration or try a supported browser.')}
+ init();
+}catch(error){showFatalError(error)}
