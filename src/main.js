@@ -9,11 +9,11 @@ app.innerHTML=`
   <aside class="side-panel"><p class="eyebrow">ROBOT PARKOUR TOUR</p><h1 id="level-title">Skyline<br><em>Sprint</em></h1><p class="intro" id="level-desc">Run, leap and balance your way across the rooftops.</p>
    <div class="stat-grid"><div><small>TIME</small><strong id="timer">00:00.0</strong></div><div><small>STARS</small><strong id="stars">0 / 5</strong></div></div>
    <div class="progress-wrap"><div class="progress-label"><span>COURSE PROGRESS</span><b id="progress">0%</b></div><div class="progress"><i id="progress-bar"></i></div></div>
-   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
+   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
   <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
-   <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
+   <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="back" aria-label="Move backwards">▼</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
     <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">ROBOT PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Three dimensions. Bigger jumps. Bigger bragging rights.</p><button id="start">START RUN <span>→</span></button></div></div>
     <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
    </div><div class="stage-foot"><span>TIP: TIME YOUR JUMPS • USE DASH TO CLEAR GAPS</span><span>BEST <b id="best">—</b></span></div>
@@ -74,7 +74,7 @@ function loadLevel(index){
  // checkpoint marker
  box(.12,2,.12,mat(0xffffff),-3,1,l.checkpoint);box(.95,.5,.12,mat(0xffd16d),-2.5,1.7,l.checkpoint)
  checkpointZ=2;checkpointX=0;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
- player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,0,2)
+ player={x:0,y:.06,z:2,vx:0,vy:0,vz:0,onGround:true,coyote:.13,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,.06,2)
  camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
 function resize(){if(!renderer)return;const r=host.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
@@ -90,20 +90,20 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrow
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if([' ','arrowup','w'].includes(e.key.toLowerCase())&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const down=e=>{e.preventDefault();btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{e.preventDefault();btn.classList.remove('pressed');if(c!=='jump')touch[c]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){commentary.textContent=s;lastComment=performance.now()}
-function respawn(){player.x=checkpointX;player.y=0;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=false;say('Pip: “A rewind! The checkpoint technology is really something.”')}
+function respawn(){const support=[...platformMeshes,...movingMeshes].filter(q=>Math.abs(checkpointZ-q.z)<q.d/2+.25&&Math.abs(checkpointX-q.x)<q.w/2+.25).sort((a,b)=>Math.abs(checkpointZ-a.z)-Math.abs(checkpointZ-b.z))[0];player.x=checkpointX;player.y=support?support.mesh.position.y+.06:.06;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround: false;player.ridingPlatform=null;player.airJumps=1;say('Pip: “A rewind! The checkpoint technology is really something.”')}
 function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
  const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);if(p.ridingPlatform)p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
- p.vz=-(now<dashUntil?8.2:5.1)
+ const reverse=keys.s||keys.arrowdown||touch.back;p.vz=reverse?3.6:-(now<dashUntil?8.2:5.1)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldY=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
  const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
- for(const plat of all){const m=plat.mesh,top=m.position.y+.15;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
+ for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
  p.ridingPlatform=landedOn
  if(p.y< -7)respawn()
  if(p.z<l.checkpoint&&checkpointZ===2){checkpointZ=l.checkpoint;checkpointX=p.x;say('Bolt: “Checkpoint activated! That is one less reason to panic.”')}
