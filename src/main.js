@@ -28,6 +28,8 @@ const levels=[
  {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3,0,3],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42}
 ]
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
+let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
+const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
@@ -74,7 +76,12 @@ function loadLevel(index){
  box(.12,2,.12,mat(0xffffff),-3,1,l.checkpoint);box(.95,.5,.12,mat(0xffd16d),-2.5,1.7,l.checkpoint)
  checkpointZ=2;checkpointX=0;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
  player={x:0,y:.06,z:2,vx:0,vy:0,vz:0,onGround:true,coyote:.13,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,.06,2)
- camera.position.set(0,4,9);camera.lookAt(0,1,-4)
+ lookYaw=0;lookPitch=0;camera.position.set(0,4,9);camera.lookAt(0,1,-4)
+}
+function setupLookControls(){
+ host.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;host.setPointerCapture?.(e.pointerId)});
+ host.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;lookYaw-=dx*.006;lookPitch=THREE.MathUtils.clamp(lookPitch+dy*.004,-.45,.65)});
+ const stopLook=e=>{if(lookPointer===e.pointerId)lookPointer=null};host.addEventListener('pointerup',stopLook);host.addEventListener('pointercancel',stopLook);host.addEventListener('lostpointercapture',stopLook);
 }
 function resize(){if(!renderer)return;const r=host.getBoundingClientRect();const w=Math.max(1,Math.floor(r.width)),h=Math.max(1,Math.floor(r.height));renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix()}
 function begin(){
@@ -124,7 +131,7 @@ function update(dt){
  robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
  robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*10))*.035*run:0
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
- const target=new THREE.Vector3(p.x*.55,4.4,p.z+8.5);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(p.x*.45,p.y+1.1,p.z-4)
+ const focus=new THREE.Vector3(p.x*.45,p.y+1.1,p.z-4);const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));const target=focus.clone().add(offset);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(focus)
  const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
 function completeLevel(){finished=true;statusEl.textContent='COURSE COMPLETE';if(!best||elapsed<best){best=elapsed;safeStorageSet('roborun-3d-best',String(best));bestEl.textContent=formatTime(best)}$('finish-label').textContent=levelIndex===levels.length-1?'TOUR COMPLETE':'COURSE COMPLETE';$('finish-stats').textContent='TIME '+formatTime(elapsed)+' • '+collected.size+'/5 ENERGY STARS'+(best&&elapsed===best?' • NEW BEST!':'');$('next-level').textContent=levelIndex===levels.length-1?'PLAY TOUR AGAIN ↻':'NEXT COURSE →';finishOverlay.classList.remove('hidden');say(levelIndex===levels.length-1?'Pip: “Three courses cleared! I am officially impressed and slightly dizzy.”':'Bolt: “Finish gate! Another course conquered. Pip, take notes.”')}
@@ -142,5 +149,5 @@ window.addEventListener('unhandledrejection',event=>showFatalError(event.reason)
 function animate(){requestAnimationFrame(animate);try{const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}catch(error){showFatalError(error);started=false;paused=true}}
 try{
  if(!window.WebGLRenderingContext){throw new Error('WebGL is not available in this browser. Enable hardware acceleration or try a supported browser.')}
- init();
+ init();setupLookControls();
 }catch(error){showFatalError(error)}
