@@ -39,7 +39,7 @@ function box(w,h,d,material,x,y,z,parent=worldGroup){const mesh=new THREE.Mesh(n
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x172d49);scene.fog=new THREE.Fog(0x172d49,24,85)
  camera=new THREE.PerspectiveCamera(58,1,.1,150);camera.position.set(0,5,10)
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.prepend(renderer.domElement)
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();started=false;showFatalError(new Error('The browser lost the 3D graphics context. Reload the page; if this repeats, enable hardware acceleration in Chrome.'))});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.prepend(renderer.domElement)
  scene.add(new THREE.HemisphereLight(0xbfe8ff,0x253044,2.0))
  const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-7,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun)
  clock=new THREE.Clock();buildRobot();loadLevel(0);resize();window.addEventListener('resize',resize);animate()
@@ -79,7 +79,16 @@ function loadLevel(index){
  camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
 function resize(){if(!renderer)return;const r=host.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
-function begin(){started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;startTime=performance.now();overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';say('Pip: “Three, two, one—go! Gravity has entered the chat.”')}
+function begin(){
+ try{
+  if(!renderer||!scene||!camera)throw new Error('The 3D course did not finish initializing. Refresh the page and try again.');
+  resize();
+  renderer.render(scene,camera);
+  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;startTime=performance.now();
+  overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';
+  requestAnimationFrame(()=>{try{resize();renderer.render(scene,camera)}catch(error){showFatalError(error);started=false}});
+ }catch(error){started=false;showFatalError(error)}
+}
 $('start').onclick=begin
 function togglePause(){if(!started||finished)return;if(!paused){paused=true;pausedAt=performance.now();$('pause-overlay').classList.remove('hidden');$('pause').textContent='▶';statusEl.textContent='PAUSED'}else{paused=false;pausedTotal+=performance.now()-pausedAt;$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS'}}
 $('pause').onclick=togglePause;$('resume').onclick=togglePause
