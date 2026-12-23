@@ -115,3 +115,5 @@ canvas{touch-action:none}
 .pause-card button{width:100%;border:0;border-radius:8px;padding:13px;background:#5de0cb;color:#102433;font-weight:900;letter-spacing:1px}
 @media(max-width:800px){.stage-actions{gap:7px}.right-pad{gap:8px}.dash-btn{width:54px;height:54px;font-size:9px}}
 @media(max-width:480px){.right-pad{gap:8px}.dash-btn{width:56px;height:56px}}
+
+.pause-overlay.hidden{display:none}
