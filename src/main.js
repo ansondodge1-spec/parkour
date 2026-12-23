@@ -12,11 +12,11 @@ app.innerHTML=`
    <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
-  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span id="status">READY WHEN YOU ARE</span></div>
-   <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div>
+  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
+   <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
     <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">ROBOT PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Three dimensions. Bigger jumps. Bigger bragging rights.</p><button id="start">START RUN <span>→</span></button></div></div>
-    <div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
-   </div><div class="stage-foot"><span>TIP: MOVING PLATFORMS NEED GOOD TIMING</span><span>BEST <b id="best">—</b></span></div>
+    <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
+   </div><div class="stage-foot"><span>TIP: TIME YOUR JUMPS • USE DASH TO CLEAR GAPS</span><span>BEST <b id="best">—</b></span></div>
   </section>
  </section>
  <footer class="commentary"><div class="mic">♫</div><div><small>LIVE COMMENTARY</small><p id="commentary">Bolt: “Welcome to the 3D league! Pip, try not to get dizzy.”</p></div><span class="on-air">ON AIR</span></footer>
@@ -30,7 +30,7 @@ const levels=[
 ]
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false},started=false,finished=false,elapsed=0,startTime=0,best=Number(localStorage.getItem('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(localStorage.getItem('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set(),lastComment=0
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -78,22 +78,25 @@ function loadLevel(index){
  camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
 function resize(){if(!renderer)return;const r=host.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
-function begin(){started=true;finished=false;elapsed=0;startTime=performance.now();overlay.classList.add('hidden');finishOverlay.classList.add('hidden');statusEl.textContent='RUN IN PROGRESS';say('Pip: “Three, two, one—go! Gravity has entered the chat.”')}
+function begin(){started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;startTime=performance.now();overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';say('Pip: “Three, two, one—go! Gravity has entered the chat.”')}
 $('start').onclick=begin
+function togglePause(){if(!started||finished)return;if(!paused){paused=true;pausedAt=performance.now();$('pause-overlay').classList.remove('hidden');$('pause').textContent='▶';statusEl.textContent='PAUSED'}else{paused=false;pausedTotal+=performance.now()-pausedAt;$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS'}}
+$('pause').onclick=togglePause;$('resume').onclick=togglePause
 $('restart').onclick=()=>{loadLevel(levelIndex);begin()}
 $('next-level').onclick=()=>{if(levelIndex<levels.length-1){loadLevel(levelIndex+1);begin()}else{loadLevel(0);begin()}}
-function jump(){if(started&&!finished)player.jumpBuffer=.18}
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]&&(k===' '||k==='arrowup'||k==='w'))jump();keys[k]=true;if(k==='r'){$('restart').click()}})
+function jump(){if(started&&!finished&&!paused)player.jumpBuffer=.18}
+function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){dashUntil=now+720;dashReadyAt=now+4300;say('Bolt: “Turbo boost! Someone tell the clouds to move.”')}}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!keys[k]&&(k===' '||k==='arrowup'||k==='w'))jump();if(!keys[k]&&(k==='shift'||k==='shiftleft'||k==='shiftright'))dash();if(k==='escape')togglePause();keys[k]=true;if(k==='r'){$('restart').click()}})
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if([' ','arrowup','w'].includes(e.key.toLowerCase())&&player.vy>2)player.vy*=.55})
-document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const down=e=>{e.preventDefault();btn.classList.add('pressed');if(c==='jump')jump();else touch[c]=true};const up=e=>{e.preventDefault();btn.classList.remove('pressed');if(c!=='jump')touch[c]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))})
+document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const down=e=>{e.preventDefault();btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{e.preventDefault();btn.classList.remove('pressed');if(c!=='jump')touch[c]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){commentary.textContent=s;lastComment=performance.now()}
 function respawn(){player.x=checkpointX;player.y=0;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=false;say('Pip: “A rewind! The checkpoint technology is really something.”')}
 function update(dt){
- if(!started||finished)return
- elapsed=performance.now()-startTime
+ if(!started||finished||paused)return
+ const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
  const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt)
- p.vz=-5.1
+ p.vz=-(now<dashUntil?8.2:5.1)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.jumpBuffer=0}
@@ -113,7 +116,7 @@ function update(dt){
  robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*10))*.035*run:0
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
  const target=new THREE.Vector3(p.x*.55,4.4,p.z+8.5);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(p.x*.45,p.y+1.1,p.z-4)
- const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
+ const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
 function completeLevel(){finished=true;statusEl.textContent='COURSE COMPLETE';if(!best||elapsed<best){best=elapsed;localStorage.setItem('roborun-3d-best',String(best));bestEl.textContent=formatTime(best)}$('finish-label').textContent=levelIndex===levels.length-1?'TOUR COMPLETE':'COURSE COMPLETE';$('finish-stats').textContent='TIME '+formatTime(elapsed)+' • '+collected.size+'/5 ENERGY STARS'+(best&&elapsed===best?' • NEW BEST!':'');$('next-level').textContent=levelIndex===levels.length-1?'PLAY TOUR AGAIN ↻':'NEXT COURSE →';finishOverlay.classList.remove('hidden');say(levelIndex===levels.length-1?'Pip: “Three courses cleared! I am officially impressed and slightly dizzy.”':'Bolt: “Finish gate! Another course conquered. Pip, take notes.”')}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
