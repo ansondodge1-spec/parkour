@@ -192,3 +192,33 @@ kbd{background:#25212a;border-color:#e7a75f40;color:#fff1df}
 .dash-btn.charging{background:#342d34;color:#b7a8a0}
 .pause-card h2 em{color:#ed7161}
 @media(hover:hover){.start-card button:hover,.finish-card button:hover{filter:brightness(1.12)}}
+
+/* Full shinobi identity: washi paper, ink borders, vermilion seals and dojo detailing. */
+body{background-color:#0b1018;background-image:radial-gradient(ellipse at 78% 0%,#4a2926 0,transparent 36%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px),linear-gradient(145deg,#111a25,#090e16 72%)}
+.shell{position:relative}
+.topbar{border-bottom:1px solid #c78b5538}
+.brand{letter-spacing:2px}
+.brand-icon{border:1px solid #f3bd784d;box-shadow:0 0 0 3px #d94f4914,0 5px 20px #0008,inset 0 1px #ffffff55}
+.brand small{color:#b69a83;letter-spacing:2.1px}
+.side-panel{position:relative}
+.side-panel:before{content:"";display:block;width:42px;height:3px;margin:0 0 14px;background:linear-gradient(90deg,#d94f49 0 70%,#e6a75f 70%)}
+.side-panel h1{ text-shadow:0 4px 22px #0009}
+.stat-grid div{position:relative;border-radius:3px;background:linear-gradient(145deg,#24232a,#171c26);box-shadow:inset 0 1px #ffffff0b}
+.stat-grid div:after{content:"";position:absolute;right:8px;top:8px;width:7px;height:7px;border-top:1px solid #e6a75f88;border-right:1px solid #e6a75f88}
+.progress{height:6px;border-radius:1px;background:#33272b}
+.progress i{background:linear-gradient(90deg,#a52d32,#ef7658);box-shadow:0 0 12px #d94f4977}
+.controls{border-top:1px solid #d7a16b33}
+kbd{border-radius:2px;box-shadow:inset 0 1px #ffffff13,0 2px 0 #090d13}
+.restart{border-radius:3px;border-color:#d9a46c55;background:linear-gradient(135deg,#201d23,#151b25)}
+.stage-wrap{border-radius:5px;border:1px solid #c68b5544;box-shadow:0 26px 80px #000a,0 0 0 4px #d94f490b}
+.stage-head,.stage-foot{background:linear-gradient(90deg,#211a20,#171e29);border-color:#d8a16a26}
+.stage-head{border-bottom:1px solid #d8a16a26}
+.stage-head b{letter-spacing:1.8px}
+#game-host{background:radial-gradient(ellipse at 50% 10%,#35483d,#121b27 75%)}
+.start-card,.finish-card,.pause-card{border-radius:4px;border:1px solid #e0ae6a66;box-shadow:0 24px 70px #000b,inset 0 0 0 4px #ffffff05}
+.start-card:before,.finish-card:before,.pause-card:before{content:"";display:block;width:100%;height:3px;margin-bottom:13px;background:linear-gradient(90deg,#a92e35,#e7ad63,#a92e35)}
+.start-card button,.finish-card button,.pause-card button{border-radius:3px;background:linear-gradient(110deg,#a92e35,#d94f49);box-shadow:0 4px 0 #702128,0 8px 20px #a92e3533}
+.jump-btn{background:linear-gradient(145deg,#e35b50,#a92e35);box-shadow:0 4px 0 #702128,0 8px 20px #0008}
+.dash-btn{background:linear-gradient(145deg,#f1c77d,#c9873e);box-shadow:0 4px 0 #78502e,0 8px 20px #0008}
+.touch-btn{border-radius:10px;border-color:#e6ae6b88;box-shadow:0 5px 0 #080d15,0 8px 18px #0008,inset 0 1px #ffffff33}
+@media(hover:hover){.restart:hover{background:#32212a}.touch-btn:hover{border-color:#f4d29b}}
