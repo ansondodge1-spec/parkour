@@ -94,7 +94,7 @@ const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,wallJumpUntil=0,wallJumpSide=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -269,7 +269,7 @@ function begin(){
   if(!renderer||!scene||!camera)throw new Error('The 3D course did not finish initializing. Refresh the page and try again.');
   resize();
   renderer.render(scene,camera);
-  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;wallJumpReadyAt=0;startTime=performance.now();
+  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;wallJumpReadyAt=0;wallJumpUntil=0;wallJumpSide=0;startTime=performance.now();
   overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';
   requestAnimationFrame(()=>{try{resize();renderer.render(scene,camera)}catch(error){showFatalError(error);started=false}});
  }catch(error){started=false;showFatalError(error)}
@@ -285,24 +285,24 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrow
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()===' '&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const activePointers=new Set();const down=e=>{e.preventDefault();if(activePointers.has(e.pointerId))return;activePointers.add(e.pointerId);try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{if(!activePointers.has(e.pointerId))return;e.preventDefault();activePointers.delete(e.pointerId);if(activePointers.size===0){btn.classList.remove('pressed');if(c!=='jump'&&c!=='dash')touch[c]=false}};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){/* Commentary is disabled. */}
-function respawn(){wallJumpReadyAt=0;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
+function respawn(){wallJumpReadyAt=0;wallJumpUntil=0;wallJumpSide=0;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
 function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
- const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);
+ const steer=Number(right)-Number(left);const wallBoost=now<wallJumpUntil;p.vx=THREE.MathUtils.damp(p.vx,wallBoost?wallJumpSide*12.5:steer*5.2,wallBoost?1.5:(steer?8:5),dt);
  // Update moving platforms before physics so collisions and rider carry use their current positions.
  movingMeshes.forEach(m=>{const oldX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range;m.lastX=oldX});
  if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX;
- const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
+ const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:wallBoost?-10.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
- if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
+ if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){wallJumpSide=wallContact.side;wallJumpUntil=now+620;p.x=wallMeshes.find(w=>Math.abs(p.x-w.x)<1.7&&Math.abs(p.z-w.z)<w.len/2+.6)?.x+wallJumpSide*.82||p.x;p.vy=12.8;p.vx=wallJumpSide*12.5;p.vz=-10.5;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+420;statusEl.textContent='POWER WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-10.2,10.2)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
- for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
+ if(now>=wallJumpUntil)for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
  // Solid platform collision: land on tops, block undersides, and stop the player at platform sides.
  const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null;const bodyH=1.75,bodyR=.3;
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06,bottom=m.position.y-.39,dx=p.x-m.position.x,dz=p.z-m.position.z,overX=Math.abs(dx)<plat.w/2+bodyR,overZ=Math.abs(dz)<plat.d/2+bodyR;
