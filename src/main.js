@@ -140,18 +140,30 @@ function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
- const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
+ const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);
+ // Update moving platforms before physics so collisions and rider carry use their current positions.
+ movingMeshes.forEach(m=>{const oldX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range;m.lastX=oldX});
+ if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX;
  const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
  if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
- const oldY=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
+ const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
  for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
- const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
- for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
+ // Solid platform collision: land on tops, block undersides, and stop the player at platform sides.
+ const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null;const bodyH=1.75,bodyR=.3;
+ for(const plat of all){const m=plat.mesh,top=m.position.y+.06,bottom=m.position.y-.39,dx=p.x-m.position.x,dz=p.z-m.position.z,overX=Math.abs(dx)<plat.w/2+bodyR,overZ=Math.abs(dz)<plat.d/2+bodyR;
+  if(overX&&overZ&&p.vy<=0&&oldY>=top-.16&&p.y<=top){p.y=top;p.vy=0;p.onGround=true;landedOn=plat;continue}
+  if(overX&&overZ&&p.vy>0&&oldY+bodyH<=bottom+.12&&p.y+bodyH>=bottom){p.y=bottom-bodyH;p.vy=0;continue}
+  const vertical=p.y<top-.02&&p.y+bodyH>bottom+.02;if(!vertical)continue;
+  if(overX&&overZ){const xEntry=Math.abs(oldX-m.position.x)-plat.w/2,zEntry=Math.abs(oldZ-m.position.z)-plat.d/2;
+   if(xEntry>zEntry){const side=oldX<m.position.x?-1:1;p.x=m.position.x+side*(plat.w/2+bodyR);if(p.vx*side<0)p.vx=0}
+   else{const side=oldZ<m.position.z?-1:1;p.z=m.position.z+side*(plat.d/2+bodyR);if(p.vz*side<0)p.vz=0}
+  }
+ }
  p.ridingPlatform=landedOn
  const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
  if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
@@ -159,8 +171,7 @@ function update(dt){
  if(p.z<checkpointTargetZ&&checkpointZ===2){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointTargetY;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.ridingPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointZ)<.01&&Math.abs(q.x-checkpointX)<.01)||null;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
- // platform movement
- movingMeshes.forEach(m=>{const oldX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range;m.lastX=oldX})
+ // Moving platforms were updated before player physics.
  robot.position.set(p.x,p.y,p.z);robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,steer*.18,dt*7)
  const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0
  robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
