@@ -529,17 +529,26 @@ function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
  const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
- const steer=Number(right)-Number(left);p.vx=THREE.MathUtils.damp(p.vx,steer*5.2,steer?8:5,dt);
+ const steer=Number(right)-Number(left);
+ // Movement is camera-relative: forward follows the view direction and steering follows camera-right.
+ const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;
+ let moveForward=forward?1:reverse?-0.7:0,moveRight=steer;
+ const inputLength=Math.hypot(moveForward,moveRight);
+ if(inputLength>1){moveForward/=inputLength;moveRight/=inputLength}
+ const moveSpeed=now<dashUntil?11.5:5.1;
+ const targetVx=moveRight*5.2*Math.cos(lookYaw)-moveForward*moveSpeed*Math.sin(lookYaw);
+ const targetVz=-moveRight*5.2*Math.sin(lookYaw)-moveForward*moveSpeed*Math.cos(lookYaw);
+ p.vx=THREE.MathUtils.damp(p.vx,targetVx,moveRight||moveForward?8:5,dt);
+ p.vz=THREE.MathUtils.damp(p.vz,targetVz,moveRight||moveForward?8:10,dt);
  // Update moving platforms before physics so collisions and rider carry use their current positions.
  movingMeshes.forEach(m=>{const oldX=m.mesh.position.x;m.mesh.position.x=m.baseX+Math.sin(performance.now()/1000*m.speed+m.phase)*m.range;m.lastX=oldX});
- if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX;
- const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
+ if(p.ridingPlatform?.moving&&Number.isFinite(p.ridingPlatform.lastX))p.x+=p.ridingPlatform.mesh.position.x-p.ridingPlatform.lastX
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
  if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
- const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-10.2,10.2)
+ const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-16.5,16.5)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
  for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
  // Solid platform collision: land on tops, block undersides, and stop the player at platform sides.
