@@ -4,7 +4,7 @@ import * as THREE from 'three'
 const app=document.querySelector('#app')
 app.innerHTML=`
 <main class="shell">
- <header class="topbar"><a class="brand" href="#"><span class="brand-icon">忍</span><span>NINJA<span class="accent">RUN</span><small>SHINOBI PARKOUR LEAGUE</small></span></a><div class="top-stats"><span>SEASON 02</span><span class="live-dot">● LIVE COURSE</span></div></header>
+ <header class="topbar"><a class="brand" href="#"><span class="brand-icon">忍</span><span>NINJA<span class="accent">RUN</span><small>SHINOBI PARKOUR LEAGUE</small></span></a><div class="top-stats"><span>SHINOBI TRIAL • 25 COURSES</span><span class="live-dot">● DOJO ACTIVE</span></div></header>
  <section class="game-layout">
   <aside class="side-panel"><p class="eyebrow">NINJA PARKOUR TOUR</p><h1 id="level-title">Skyline<br><em>Sprint</em></h1><p class="intro" id="level-desc">Run, leap and balance your way across the rooftops.</p>
    <div class="stat-grid"><div><small>TIME</small><strong id="timer">00:00.0</strong></div><div><small>STARS</small><strong id="stars">0 / 5</strong></div></div>
@@ -190,6 +190,69 @@ function loadLevel(index){
  const platformMat=mat(0x59452b,.95,.02),grassMat=makeGrassMaterial(),groundMat=mat(0x17263b)
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
+ // Distant shinobi village dressing: torii gates, bamboo groves and warm paper lanterns.
+ // All scenery stays outside the playable route and has no collision.
+ const cedar=mat(0x3b211b,.9,.025),vermilion=mat(0xb83235,.78,.04),roofTile=mat(0x252a35,.88,.08);
+ const lanternPaper=new THREE.MeshStandardMaterial({color:0xffdca0,emissive:0xff9a36,emissiveIntensity:.72,roughness:.85});
+ const bambooMats=[mat(0x315b3b,.92,.01),mat(0x47764a,.9,.01),mat(0x274c35,.94,.01)];
+ const courseDepth=Math.max(l.length,70);
+ // Torii silhouettes frame the route from the distant left and right edges.
+ for(let z=-14;z>-courseDepth;z-=25){
+  for(const side of [-1,1]){
+   const gx=side*13.5,gy=.1;
+   const postH=4.8;
+   for(const dx of [-1.45,1.45]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.17,.22,postH,8),vermilion);
+    post.position.set(gx+dx,gy+postH/2,z);worldGroup.add(post);
+    const foot=box(.62,.22,.62,cedar,gx+dx,gy+.11,z);
+   }
+   box(4.05,.28,.48,cedar,gx,gy+postH-.12,z);
+   box(4.55,.34,.58,vermilion,gx,gy+postH+.12,z);
+   box(3.55,.13,.62,roofTile,gx,gy+postH+.38,z);
+  }
+ }
+ // Bamboo clusters make the course feel like it winds through a hidden forest.
+ for(let z=-7;z>-courseDepth-8;z-=9){
+  for(const side of [-1,1]){
+   for(let j=0;j<4;j++){
+    const bx=side*(12.5+j*.8),bz=z-j*1.15;
+    const height=3.4+((j+Math.abs(Math.floor(z)))%4)*.55;
+    const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,height,7),bambooMats[(j+Math.abs(Math.floor(z)))%3]);
+    stalk.position.set(bx,height/2-1.55,bz);worldGroup.add(stalk);
+    for(let node=1;node<4;node++){
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.082,.018,5,8),cedar);
+     ring.rotation.x=Math.PI/2;ring.position.set(bx,-1.55+height*node/4,bz);worldGroup.add(ring);
+    }
+    for(const leafSide of [-1,1]){
+     const leaf=new THREE.Mesh(new THREE.ConeGeometry(.11,.9,5),bambooMats[(j+1)%3]);
+     leaf.rotation.z=leafSide*.85;leaf.rotation.x=.35;leaf.position.set(bx+leafSide*.25,height-.95,bz);worldGroup.add(leaf);
+    }
+   }
+   // Hanging lanterns at intervals along the forest edge.
+   if(Math.abs(Math.round(z))%18<9){
+    const lx=side*10.8,ly=1.7;
+    box(.11,1.9,.11,cedar,lx,ly+.8,z);
+    box(.72,.12,.72,cedar,lx,ly+1.72,z);
+    const glow=box(.48,.72,.48,lanternPaper,lx,ly+1.22,z);
+    glow.material.emissiveIntensity=.58;
+    box(.72,.12,.72,cedar,lx,ly+.72,z);
+    const tassel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.01,.32,5),vermilion);
+    tassel.position.set(lx,ly+.43,z);worldGroup.add(tassel);
+   }
+  }
+ }
+ // A small layered pagoda silhouette anchors the starting end of each course.
+ for(const side of [-1,1]){
+  const tx=side*20,tz=-courseDepth*.18;
+  const tower=box(2.8,5.2,2.8,cedar,tx,.6,tz);
+  for(let tier=0;tier<3;tier++){
+   const yy=1.5+tier*1.45;
+   box(4.2-tier*.45,.18,4.2-tier*.45,roofTile,tx,yy,tz);
+   box(3.8-tier*.4,.13,3.8-tier*.4,vermilion,tx,yy-.12,tz);
+  }
+  const finial=new THREE.Mesh(new THREE.CylinderGeometry(.035,.08,2.2,7),vermilion);
+  finial.position.set(tx,5.2,tz);worldGroup.add(finial);
+ }
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);const turf=new THREE.Mesh(new THREE.PlaneGeometry(w,d),grassMat);turf.rotation.x=-Math.PI/2;turf.position.y=.012;turf.receiveShadow=true;group.add(turf);for(let n=0;n<Math.floor(w*3);n++){const gx=-w/2+.18+Math.random()*(w-.36),gz=-d/2+.18+Math.random()*(d-.36);const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,3),mat([0x4d9b39,0x68ad45,0x347c30][n%3],1,0));blade.position.set(gx,.09,gz);blade.rotation.z=(Math.random()-.5)*.45;group.add(blade)}platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
  // Ninja-themed wall-run dojo panels: dark timber, shoji screens, red cloth and roof eaves.
  (l.walls||[]).forEach(([platformIndex],i)=>{
@@ -287,7 +350,8 @@ function loadLevel(index){
   }
   lavaMeshes.push({x,z,w,d,top,surface,spikes,phase:i*1.7});
  })
- l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
+ l.stars.forEach((s,i)=>{const tokenMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x8b4b12,emissiveIntensity:.42,metalness:.72,roughness:.24});
+ l.stars.forEach((s,i)=>{const shape=new THREE.Shape();for(let point=0;point<8;point++){const angle=point*Math.PI/4-Math.PI/2,radius=point%2===0?.42:.17;const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(point===0)shape.moveTo(x,y);else shape.lineTo(x,y)}shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.025});const gem=new THREE.Mesh(geo,tokenMat);gem.position.set(s[0],s[1],s[2]);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})})
  // Traditional dojo entrance: two shoji-style wooden doors slide apart as the ninja approaches.
  const finishZ=-l.length;
  const cedarMat=mat(0x684126,.82,.04),cedarLight=mat(0x9a6840,.78,.03),paperMat=new THREE.MeshStandardMaterial({color:0xf0e4c8,roughness:1,metalness:0}),latticeMat=mat(0x543722,.9,.02),stoneMat=mat(0x343b3e,.95,.02);
