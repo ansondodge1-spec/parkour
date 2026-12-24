@@ -641,8 +641,8 @@ function update(dt){
  doorMeshes.forEach(door=>{const targetX=THREE.MathUtils.lerp(door.closedX,door.openX,doorOpen);door.mesh.position.x=THREE.MathUtils.damp(door.mesh.position.x,targetX,5.5,dt)});
  // Moving platforms were updated before player physics.
  robot.position.set(p.x,p.y,p.z);
- const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0;
- const movingForward=p.vz<-.25,airborne=!p.onGround;
+ const run=started&&!finished?Math.min(1,Math.hypot(p.vx,p.vz)/5):0;
+ const movingForward=(-p.vx*Math.sin(lookYaw)-p.vz*Math.cos(lookYaw))>.25,airborne=!p.onGround;
  const stride=Math.sin(performance.now()/1000*(movingForward?11:8));
  // Face the camera's look direction, while preserving a subtle steering lean.
  const facingYaw=lookYaw+steer*.22;
