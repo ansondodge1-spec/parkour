@@ -363,8 +363,27 @@ function loadLevel(index){
   }
   lavaMeshes.push({x,z,w,d,top,surface,spikes,phase:i*1.7});
  })
- l.stars.forEach((s,i)=>{const tokenMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x8b4b12,emissiveIntensity:.42,metalness:.72,roughness:.24});
- l.stars.forEach((s,i)=>{const shape=new THREE.Shape();for(let point=0;point<8;point++){const angle=point*Math.PI/4-Math.PI/2,radius=point%2===0?.42:.17;const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(point===0)shape.moveTo(x,y);else shape.lineTo(x,y)}shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.025});const gem=new THREE.Mesh(geo,tokenMat);gem.position.set(s[0],s[1],s[2]);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})})
+ // Place each collectible directly above a reachable, hazard-free platform.
+ const blockedStarPlatforms=new Set([...(l.lava||[]).map(v=>v[0]),...(l.obstacles||[]).map(v=>v.platform)]);
+ const usedStarPlatforms=new Set();
+ const tokenMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x8b4b12,emissiveIntensity:.42,metalness:.72,roughness:.24});
+ const starShape=new THREE.Shape();
+ for(let point=0;point<8;point++){const angle=point*Math.PI/4-Math.PI/2,radius=point%2===0?.42:.17;const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(point===0)starShape.moveTo(x,y);else starShape.lineTo(x,y)}
+ starShape.closePath();
+ const starGeo=new THREE.ExtrudeGeometry(starShape,{depth:.09,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.025});
+ l.stars.forEach((s,i)=>{
+  const candidates=platformMeshes.map((platform,index)=>({platform,index,distance:Math.hypot(s[0]-platform.x,s[2]-platform.z)}))
+   .filter(v=>!blockedStarPlatforms.has(v.index)&&!usedStarPlatforms.has(v.index)&&v.platform.w>1.5&&v.platform.d>1.5)
+   .sort((a,b)=>a.distance-b.distance);
+  const target=candidates[0]||platformMeshes.map((platform,index)=>({platform,index,distance:Math.hypot(s[0]-platform.x,s[2]-platform.z)})).filter(v=>!usedStarPlatforms.has(v.index)).sort((a,b)=>a.distance-b.distance)[0];
+  if(!target)return;
+  usedStarPlatforms.add(target.index);
+  const platform=target.platform;
+  const starX=THREE.MathUtils.clamp(s[0],platform.x-platform.w/2+.58,platform.x+platform.w/2-.58);
+  const starZ=THREE.MathUtils.clamp(s[2],platform.z-platform.d/2+.58,platform.z+platform.d/2-.58);
+  const starY=platform.mesh.position.y+.06+1.02;
+  const gem=new THREE.Mesh(starGeo,tokenMat);gem.position.set(starX,starY,starZ);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:starY});
+ });
  // Traditional dojo entrance: two shoji-style wooden doors slide apart as the ninja approaches.
  const finishZ=-l.length;
  const cedarMat=mat(0x684126,.82,.04),cedarLight=mat(0x9a6840,.78,.03),paperMat=new THREE.MeshStandardMaterial({color:0xf0e4c8,roughness:1,metalness:0}),latticeMat=mat(0x543722,.9,.02),stoneMat=mat(0x343b3e,.95,.02);
