@@ -54,7 +54,21 @@ for(let offset=0;offset<22;offset++){
   platforms.push([x,y,-i*spacing,width,0,2.75]);
   previousX=x;previousY=y;
  }
- const finalZ=-(segmentCount-1)*spacing+1;
+ // Reserve a wide gap at each moving-platform crossing so the fixed pads
+ // before and after it cannot be jumped directly between.
+ const movingCount=offset<4?0:Math.min(3,1+Math.floor((offset-4)/7));
+ const movingGapIndices=[];
+ for(let j=0;j<movingCount;j++){
+  const i=3+j*Math.max(2,Math.floor((segmentCount-5)/Math.max(1,movingCount)));
+  const gapAfter=Math.min(i+1,segmentCount-2);
+  movingGapIndices.push({i,gapAfter});
+ }
+ let accumulatedGap=0;
+ for(const gap of movingGapIndices){
+  for(let k=gap.gapAfter;k<platforms.length;k++)platforms[k][2]-=12.5;
+  accumulatedGap+=12.5;
+ }
+ const finalZ=-(segmentCount-1)*spacing+1-accumulatedGap;
  platforms.push([previousX*.45,.35,finalZ,7.2,0,6.5]);
  const length=Math.abs(finalZ)+4;
  const walls=[];
@@ -72,11 +86,10 @@ for(let offset=0;offset<22;offset++){
   const p=platforms[i];stars.push([p[0],p[1]+1.25,p[2]]);
  }
  const moving=[];
- const movingCount=offset<4?0:Math.min(3,1+Math.floor((offset-4)/7));
  for(let j=0;j<movingCount;j++){
-  const i=3+j*Math.max(2,Math.floor((segmentCount-5)/Math.max(1,movingCount)));
+  const i=movingGapIndices[j].i;
   const a=platforms[Math.min(i,platforms.length-2)],b=platforms[Math.min(i+1,platforms.length-1)];
-  moving.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.25,z:(a[2]+b[2])/2,range:.75+difficulty*.55,speed:1.15+j*.16});
+  moving.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.45,z:(a[2]+b[2])/2,range:.75+difficulty*.55,speed:1.15+j*.16});
  }
  const titleParts=courseNames[courseNumber-1].split(' ');
  const splitAt=Math.max(1,Math.ceil(titleParts.length/2));
