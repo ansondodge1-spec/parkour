@@ -441,7 +441,6 @@ function update(dt){
  }
  p.ridingPlatform=landedOn
  // Every training obstacle launches the ninja on contact; spike/lava hazards remain separate.
- let obstacleLaunch=false;
  for(const obstacle of obstacleMeshes){
   if(obstacle.arm)obstacle.arm.rotation.y=performance.now()/1000*(obstacle.type==='spinner'?1.35:1.9)+obstacle.phase;
   const dx=p.x-obstacle.x,dz=p.z-obstacle.z;
@@ -498,7 +497,6 @@ function update(dt){
    p.vz=launchZ*14;
    p.vy=11.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
    obstacleLaunchReadyAt=now+850;
-   obstacleLaunch=true;
    statusEl.textContent=obstacle.type.toUpperCase()+' LAUNCH!';
    break;
   }
