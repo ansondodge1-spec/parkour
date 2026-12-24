@@ -88,13 +88,14 @@ for(let offset=0;offset<22;offset++){
   walls,lava
  });
 }
-// Add recognizable obby challenges to every course: jump hurdles and timed spinning sweepers.
+// Add a varied sequence of classic obby obstacles throughout all 25 courses.
 for(const level of levels){
  level.obstacles=[];
- for(let i=2;i<level.platforms.length-2;i+=3){
+ for(let i=2;i<level.platforms.length-2;i+=2){
   const p=level.platforms[i];
   if(p[3]<2.35||Math.abs(p[2]-level.checkpoint)<2.5)continue;
-  level.obstacles.push({type:Math.floor(i/3)%2===0?'hurdle':'sweeper',platform:i});
+  const types=['hurdle','sweeper','spinner','slalom'];
+  level.obstacles.push({type:types[Math.floor(i/2)%types.length],platform:i});
  }
 }
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
@@ -227,15 +228,25 @@ function loadLevel(index){
    box(.16,.58,.16,postMat, Math.min(.82,w*.34),.29,0,group);
    box(Math.min(1.95,w*.78),.18,.22,accentMat,0,.52,0,group);
    obstacleMeshes.push({type:'hurdle',mesh:group,x,y:top,z,width:Math.min(1.95,w*.78),depth:.5,height:.7,phase:i*.7});
-  }else{
-   // A rotating sweeper bar: watch its rhythm, then jump over it.
-   const post= new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.78,10),postMat);post.position.y=.39;group.add(post);
-   const hub=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),accentMat);hub.position.y=.78;group.add(hub);
-   const arm=new THREE.Group();arm.position.y=.78;group.add(arm);
-   const beam=box(Math.min(2.35,w*.86),.16,.2,accentMat,0,0,0,arm);
+  }else if(obstacle.type==='sweeper'||obstacle.type==='spinner'){
+   // Low sweepers and raised spinning bars create different jump timings.
+   const raised=obstacle.type==='spinner',barHeight=raised?1.42:.78;
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,barHeight,10),postMat);post.position.y=barHeight/2;group.add(post);
+   const hub=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),accentMat);hub.position.y=barHeight;group.add(hub);
+   const arm=new THREE.Group();arm.position.y=barHeight;group.add(arm);
+   box(Math.min(2.35,w*.86),.16,.2,accentMat,0,0,0,arm);
    const capMat=mat(0x9e3438,.65,.08);
    for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),capMat);cap.position.x=side*Math.min(1.12,w*.4);arm.add(cap)}
-   obstacleMeshes.push({type:'sweeper',mesh:group,arm,x,y:top,z,width:Math.min(2.35,w*.86),height:.78,phase:i*.9});
+   obstacleMeshes.push({type:obstacle.type,mesh:group,arm,x,y:top,z,width:Math.min(2.35,w*.86),height:barHeight,phase:i*.9});
+  }else{
+   // Staggered training posts force a quick left-right weave.
+   const postMat2=mat(0x7b4930,.82,.05);
+   for(const side of [-1,1]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,1.25,10),postMat2);
+    post.position.set(side*Math.min(.62,w*.25),.625,0);group.add(post);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),accentMat);cap.position.set(side*Math.min(.62,w*.25),1.28,0);group.add(cap);
+   }
+   obstacleMeshes.push({type:'slalom',mesh:group,x,y:top,z,width:Math.min(1.8,w*.7),height:1.25,phase:i*.7});
   }
  });
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
@@ -350,10 +361,16 @@ function update(dt){
  // Contact with a hurdle or spinning sweeper resets to the last checkpoint; jumping clears them.
  let obstacleHit=false;
  for(const obstacle of obstacleMeshes){
-  if(obstacle.type==='sweeper')obstacle.arm.rotation.y=performance.now()/1000*1.9+obstacle.phase;
+  if(obstacle.arm)obstacle.arm.rotation.y=performance.now()/1000*(obstacle.type==='spinner'?1.35:1.9)+obstacle.phase;
   const dx=p.x-obstacle.x,dz=p.z-obstacle.z;
-  if(Math.abs(dx)>obstacle.width/2+.34||Math.abs(dz)>.48)continue;
-  if(obstacle.type==='hurdle'){
+  if(Math.abs(dz)>.58)continue;
+  if(obstacle.type==='slalom'){
+   for(const side of [-1,1]){
+    const postX=obstacle.x+side*Math.min(.62,obstacle.width*.35);
+    if(Math.hypot(p.x-postX,p.z-obstacle.z)<.43&&p.y<obstacle.y+obstacle.height-.12)obstacleHit=true;
+   }
+  }else if(Math.abs(dx)>obstacle.width/2+.34)continue;
+  else if(obstacle.type==='hurdle'){
    if(p.y<obstacle.y+obstacle.height-.08)obstacleHit=true;
   }else{
    const angle=obstacle.arm.rotation.y;
