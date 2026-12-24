@@ -391,11 +391,15 @@ function update(dt){
    const hitMain=Math.abs(along)<obstacle.width/2+.48&&Math.abs(across)<.58;
    const hitCross=Math.abs(crossAlong)<obstacle.width/2+.48&&Math.abs(crossAcross)<.58;
    if(hitMain||hitCross){
-    const tangent=hitMain?angle:angle+Math.PI/2;
-    const direction=(Math.cos(tangent)*dz-Math.sin(tangent)*dx)>=0?1:-1;
-    p.vx=Math.cos(tangent)*9.5*direction;
-    p.vz=Math.min(-6.5,Math.sin(tangent)*9.5*direction-3);
-    p.vy=10.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
+    // Launch along the direction the rotating arm is travelling at the exact contact point.
+    // For a positive Y rotation, the tangential direction in the X/Z plane is (dz, -dx).
+    const spinDirection=1;
+    let launchX=dz*spinDirection,launchZ=-dx*spinDirection;
+    const launchLength=Math.hypot(launchX,launchZ)||1;
+    launchX/=launchLength;launchZ/=launchLength;
+    p.vx=launchX*14;
+    p.vz=launchZ*14;
+    p.vy=11.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
     obstacleLaunchReadyAt=now+850;statusEl.textContent='SPINNER LAUNCH!';
    }
    continue;
