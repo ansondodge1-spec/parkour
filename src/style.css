@@ -165,3 +165,30 @@ canvas{touch-action:none}
  .jump-btn{width:58px;height:58px}
  .progress-wrap,.controls,.restart{display:none}
 }
+
+
+/* Shinobi makeover: ink-dark surfaces, vermilion accents, and warm lantern light. */
+:root{color:#f4eee5;background:#0c111b}
+body{background:radial-gradient(ellipse at 72% 4%,#30202a 0,#111722 48%,#090e17 100%)}
+.brand-icon{background:#d94f49;color:#fff1df;border-radius:9px;box-shadow:0 0 22px #d94f4944}
+.accent,.side-panel h1 em,.start-card h2 em,.finish-card h2 em{color:#ed7161}
+.eyebrow,.mini-label{color:#e6a75f}
+.stat-grid div{background:#1b202b;border-color:#e7a75f20}
+.stage-wrap{background:#151b27;border-color:#e7a75f2a;box-shadow:0 24px 80px #0009,0 0 0 1px #e7a75f18}
+.stage-head{background:linear-gradient(90deg,#211c28,#28202a)}
+.stage-head #status,.live-dot{color:#e7a75f}
+.progress{background:#342832}
+.progress i{background:#e45d54}
+.progress-label b,.stage-foot b{color:#f0b66e}
+kbd{background:#25212a;border-color:#e7a75f40;color:#fff1df}
+.restart:hover{border-color:#e45d54;color:#f08070}
+.start-overlay,.finish-overlay{background:linear-gradient(90deg,#0b101be8,#160f1a88)}
+.start-card,.finish-card,.pause-card{background:linear-gradient(145deg,#25212bf5,#121b28f4);border-color:#e7a75f42}
+.start-card button,.finish-card button,.pause-card button{background:#d94f49;color:#fff7eb}
+.jump-btn{background:#d94f49;color:#fff7eb}
+.dash-btn{background:#e6a75f;color:#241b20}
+.touch-btn{background:#141d2bd9;border-color:#e7a75f77;color:#fff2df}
+.touch-btn.pressed{background:#d94f49;color:#fff}
+.dash-btn.charging{background:#342d34;color:#b7a8a0}
+.pause-card h2 em{color:#ed7161}
+@media(hover:hover){.start-card button:hover,.finish-card button:hover{filter:brightness(1.12)}}
