@@ -106,7 +106,7 @@ for(const level of levels){
  const routePads=level.platforms;
  for(let i=1;i<routePads.length-1;i++){
   // Alternate between the left and right lanes with intermediate center turns.
-  const lane=[4.2,0,-4.2,0][(i-1)%4];
+  const lane=[7.2,0,-7.2,0][(i-1)%4];
   routePads[i][0]=lane;
  }
  // Keep the finish centered, so every course returns from its final side route.
@@ -122,6 +122,23 @@ for(const level of levels){
    const [a,b]=pair;
    const t=(a[2]-moving.z)/(a[2]-b[2]||1);
    moving.x=a[0]+(b[0]-a[0])*t;
+  }
+ }
+}
+// Add broad, optional side circuits so each course feels like a sprawling obby arena.
+for(const level of levels){
+ const mainCount=level.platforms.length;
+ let branchNumber=0;
+ for(let start=2;start<mainCount-5;start+=6){
+  const end=Math.min(start+4,mainCount-2);
+  const a=level.platforms[start],b=level.platforms[end];
+  const side=((branchNumber++%2)===0?-1:1);
+  const targetX=side*13.2;
+  for(const t of [.25,.5,.75]){
+   const x=a[0]+(targetX-a[0])*Math.sin(Math.PI*t);
+   const z=a[2]+(b[2]-a[2])*t;
+   const y=a[1]+(b[1]-a[1])*t+.12;
+   level.platforms.push([x,y,z,3.65,0,3.65]);
   }
  }
 }
