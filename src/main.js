@@ -635,7 +635,9 @@ function update(dt){
  const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0;
  const movingForward=p.vz<-.25,airborne=!p.onGround;
  const stride=Math.sin(performance.now()/1000*(movingForward?11:8));
- robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,steer*.22,dt*8);
+ // Face the camera's look direction, while preserving a subtle steering lean.
+ const facingYaw=lookYaw+steer*.22;
+ robot.rotation.y+=Math.atan2(Math.sin(facingYaw-robot.rotation.y),Math.cos(facingYaw-robot.rotation.y))*Math.min(1,dt*9);
  // Lean into a sprint, crouch slightly while moving, and tuck into jumps.
  robot.rotation.x=THREE.MathUtils.damp(robot.rotation.x,airborne?-.12:movingForward?-.09*run:0,9,dt);
  robot.rotation.z=THREE.MathUtils.damp(robot.rotation.z,-steer*.12,8,dt);
