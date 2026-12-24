@@ -104,51 +104,43 @@ function loadLevel(index){
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);const turf=new THREE.Mesh(new THREE.PlaneGeometry(w,d),grassMat);turf.rotation.x=-Math.PI/2;turf.position.y=.012;turf.receiveShadow=true;group.add(turf);for(let n=0;n<Math.floor(w*3);n++){const gx=-w/2+.18+Math.random()*(w-.36),gz=-d/2+.18+Math.random()*(d-.36);const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,3),mat([0x4d9b39,0x68ad45,0x347c30][n%3],1,0));blade.position.set(gx,.09,gz);blade.rotation.z=(Math.random()-.5)*.45;group.add(blade)}platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
- // Themed wall-run panels: rooftop masonry, neon-lit panels, or cloud-temple stone.
+ // Ninja-themed wall-run dojo panels: dark timber, shoji screens, red cloth and roof eaves.
  (l.walls||[]).forEach(([platformIndex],i)=>{
   const base=l.platforms[platformIndex],next=l.platforms[platformIndex+1];if(!base||!next)return;
   const [px,py,pz,w,,d]=base,side=next[0]>=px?-1:1;
   const h=4.1,len=Math.max(3.4,d+.65),x=px+side*(w/2-.06),y=py+.06;
-  const themeIndex=levelIndex;
-  const wallBase=themeIndex===0?mat(0x26384b,.88,.08):themeIndex===1?mat(0x211d3b,.72,.2):mat(0x526b68,.96,.02);
-  const wallInset=themeIndex===0?mat(0x40566b,.82,.12):themeIndex===1?mat(0x332b58,.68,.24):mat(0x78928a,.98,.01);
-  const trim=mat(l.accent,themeIndex===1?.32:.5,themeIndex===1?.55:.22);
-  const beam=themeIndex===2?mat(0xd1d8c6,.82,.04):mat(0x111a28,.78,.16);
-  // Main wall body and framed inset panels.
-  box(.34,h,len,wallBase,x,y+h/2,pz);
-  box(.055,h-.42,len-.42,wallInset,x+side*.2,y+h/2,pz);
-  for(let j=0;j<3;j++){
-   const panelZ=pz-len/2+.72+j*(len-1.44)/2;
-   box(.045,h-.9,.075,beam,x+side*.235,y+h/2,panelZ);
+  const timber=mat(0x211713,.94,.025),darkTimber=mat(0x100d0c,.96,.01);
+  const paper=mat(0xd8c9a8,.98,0),paperShadow=mat(0x8f8066,.98,0);
+  const vermilion=mat(0x9e292d,.82,.025),cord=mat(0x49302a,.96,.01);
+  // Heavy dark-cedar frame with warm shoji-paper inset.
+  box(.38,h,len,timber,x,y+h/2,pz);
+  box(.055,h-.48,len-.48,paper,x+side*.22,y+h/2,pz);
+  // Deep frame rails and corner posts.
+  box(.5,.2,len+.22,darkTimber,x,y+h-.1,pz);
+  box(.48,.2,len+.22,darkTimber,x,y+.1,pz);
+  for(const zOff of [-len/2+.12,len/2-.12]){
+   box(.5,h,.2,darkTimber,x,y+h/2,pz+zOff);
   }
-  // Strong top/bottom rails and glowing course-color accents.
-  box(.48,.18,len+.16,beam,x,y+h-.08,pz);
-  box(.44,.13,len+.1,trim,x+side*.245,y+h-.3,pz);
-  box(.44,.13,len+.1,trim,x+side*.245,y+.3,pz);
-  // Repeated vertical supports give the wall a deliberate architectural style.
-  for(const zOff of [-len/2+.16,len/2-.16]){
-   box(.48,h,.16,beam,x,y+h/2,pz+zOff);
+  // Shoji lattice: repeated vertical and horizontal cedar strips.
+  for(let j=0;j<6;j++){
+   const zOff=-len/2+.48+j*(len-.96)/5;
+   box(.07,h-.52,.065,timber,x+side*.27,y+h/2,pz+zOff);
   }
-  if(themeIndex===1){
-   // Neon Heights: thin luminous ribs and a bright center stripe.
-   for(let j=0;j<5;j++){
-    const zOff=-len/2+.48+j*(len-.96)/4;
-    box(.035,h-.72,.035,trim,x+side*.27,y+h/2,pz+zOff);
-   }
-  }else if(themeIndex===2){
-   // Cloud Circuit: pale temple-stone caps with subtle jade-colored inset details.
-   box(.48,.12,len+.2,mat(0xc4d2c5,.9,.02),x,y+h-.02,pz);
-   for(let j=0;j<4;j++){
-    const zOff=-len/2+.55+j*(len-1.1)/3;
-    box(.04,h-.85,.05,trim,x+side*.26,y+h/2,pz+zOff);
-   }
-  }else{
-   // Skyline Sprint: rooftop-style corner braces and warm metal rivets.
-   for(const zOff of [-len/2+.42,len/2-.42]){
-    box(.46,.12,.12,trim,x+side*.24,y+h-.48,pz+zOff);
-    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),mat(0xd5a36c,.42,.48));
-    rivet.position.set(x+side*.29,y+h-.52,pz+zOff);worldGroup.add(rivet);
-   }
+  for(let j=1;j<5;j++){
+   const yOff=.38+j*(h-1.0)/5;
+   box(.07,.065,len-.48,timber,x+side*.27,y+yOff,pz);
+  }
+  // A narrow red dojo banner and tied cord make the wall read as shinobi architecture.
+  box(.035,h-.72,.34,vermilion,x+side*.31,y+h/2,pz-len*.22);
+  box(.045,h-.72,.055,cord,x+side*.32,y+h/2,pz+len*.22);
+  // Slightly projecting tiled eave with red underside trim.
+  box(.62,.16,len+.42,darkTimber,x,y+h+.015,pz);
+  box(.58,.055,len+.34,vermilion,x+side*.08,y+h-.095,pz);
+  // Small warm lantern-like markers at the ends, kept flush to the wall.
+  for(const zOff of [-len/2+.34,len/2-.34]){
+   const lantern=box(.09,.32,.09,mat(0xe2b96f,.55,.04),x+side*.31,y+h-.62,pz+zOff);
+   lantern.material.emissive=new THREE.Color(0x6b3510);
+   lantern.material.emissiveIntensity=.35;
   }
   wallMeshes.push({x,y,z:pz,len,h,launchSide:-side});
  });
