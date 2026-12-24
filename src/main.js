@@ -440,13 +440,15 @@ function update(dt){
   }
  }
  p.ridingPlatform=landedOn
- // Ordinary obby hazards still reset; giant spinners launch the ninja instead.
- let obstacleHit=false;
+ // Every training obstacle launches the ninja on contact; spike/lava hazards remain separate.
+ let obstacleLaunch=false;
  for(const obstacle of obstacleMeshes){
   if(obstacle.arm)obstacle.arm.rotation.y=performance.now()/1000*(obstacle.type==='spinner'?1.35:1.9)+obstacle.phase;
   const dx=p.x-obstacle.x,dz=p.z-obstacle.z;
+  if(now<obstacleLaunchReadyAt)continue;
+  let hit=false,launchX=0,launchZ=0;
   if(obstacle.type==='spinner'){
-   if(now<obstacleLaunchReadyAt||p.y>obstacle.y+obstacle.height+1.1||p.y+1.75<obstacle.y+obstacle.height-.5)continue;
+   if(p.y>obstacle.y+obstacle.height+1.1||p.y+1.75<obstacle.y+obstacle.height-.5)continue;
    const angle=obstacle.arm.rotation.y;
    const along=dx*Math.cos(angle)+dz*Math.sin(angle);
    const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
@@ -454,38 +456,53 @@ function update(dt){
    const crossAcross=-dx*Math.sin(angle+Math.PI/2)+dz*Math.cos(angle+Math.PI/2);
    const hitMain=Math.abs(along)<obstacle.width/2+.48&&Math.abs(across)<.58;
    const hitCross=Math.abs(crossAlong)<obstacle.width/2+.48&&Math.abs(crossAcross)<.58;
-   if(hitMain||hitCross){
-    // Launch along the direction the rotating arm is travelling at the exact contact point.
-    // For a positive Y rotation, the tangential direction in the X/Z plane is (dz, -dx).
-    const spinDirection=1;
-    let launchX=dz*spinDirection,launchZ=-dx*spinDirection;
-    const launchLength=Math.hypot(launchX,launchZ)||1;
-    launchX/=launchLength;launchZ/=launchLength;
-    p.vx=launchX*14;
-    p.vz=launchZ*14;
-    p.vy=11.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
-    obstacleLaunchReadyAt=now+850;statusEl.textContent='SPINNER LAUNCH!';
+   hit=hitMain||hitCross;
+   if(hit){
+    // Preserve the spinner's tangential launch direction.
+    launchX=dz;launchZ=-dx;
    }
-   continue;
-  }
-  if(Math.abs(dz)>.58)continue;
-  if(obstacle.type==='slalom'){
+  }else if(obstacle.type==='slalom'){
    for(const side of [-1,1]){
     const postX=obstacle.x+side*Math.min(.62,obstacle.width*.35);
-    if(Math.hypot(p.x-postX,p.z-obstacle.z)<.43&&p.y<obstacle.y+obstacle.height-.12)obstacleHit=true;
+    if(Math.hypot(p.x-postX,p.z-obstacle.z)<.58&&p.y<obstacle.y+obstacle.height+.25){
+     hit=true;
+     launchX=p.x-postX;launchZ=p.z-obstacle.z;
+     break;
+    }
    }
-  }else if(Math.abs(dx)>obstacle.width/2+.34)continue;
-  else if(obstacle.type==='hurdle'){
-   if(p.y<obstacle.y+obstacle.height-.08)obstacleHit=true;
+  }else if(obstacle.type==='hurdle'){
+   if(Math.abs(dz)<.78&&Math.abs(dx)<obstacle.width/2+.48&&p.y<obstacle.y+obstacle.height+.35){
+    hit=true;
+    // Kick away from the hurdle face in the direction the player struck it.
+    launchX=Math.abs(dx)>.12?Math.sign(dx): -Math.sign(p.vx||1);
+    launchZ=Math.abs(dz)>.12?Math.sign(dz): -Math.sign(p.vz||1);
+   }
   }else{
+   if(Math.abs(dz)>.72||Math.abs(dx)>obstacle.width/2+.48)continue;
    const angle=obstacle.arm.rotation.y;
    const along=dx*Math.cos(angle)+dz*Math.sin(angle);
    const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
-   if(Math.abs(along)<obstacle.width/2+.28&&Math.abs(across)<.42&&p.y<obstacle.y+obstacle.height+.28)obstacleHit=true;
+   if(Math.abs(along)<obstacle.width/2+.38&&Math.abs(across)<.58&&p.y<obstacle.y+obstacle.height+.35){
+    hit=true;
+    // A moving sweeper kicks in its direction of travel at the contact point.
+    launchX=dz;launchZ=-dx;
+   }
   }
-  if(obstacleHit)break;
+  if(hit){
+   if(Math.hypot(launchX,launchZ)<.001){
+    launchX=-p.vx;launchZ=-p.vz;
+   }
+   const launchLength=Math.hypot(launchX,launchZ)||1;
+   launchX/=launchLength;launchZ/=launchLength;
+   p.vx=launchX*14;
+   p.vz=launchZ*14;
+   p.vy=11.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
+   obstacleLaunchReadyAt=now+850;
+   obstacleLaunch=true;
+   statusEl.textContent=obstacle.type.toUpperCase()+' LAUNCH!';
+   break;
+  }
  }
- if(obstacleHit){respawn();statusEl.textContent='OBBY OBSTACLE! TRY AGAIN'}
  const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
  if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
  if(p.y< -7)respawn()
