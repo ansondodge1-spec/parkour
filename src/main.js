@@ -133,12 +133,12 @@ for(const level of levels){
   const end=Math.min(start+4,mainCount-2);
   const a=level.platforms[start],b=level.platforms[end];
   const side=((branchNumber++%2)===0?-1:1);
-  const targetX=side*13.2;
-  for(const t of [.25,.5,.75]){
+  const targetX=side*11.5;
+  for(const t of [1/6,2/6,3/6,4/6,5/6]){
    const x=a[0]+(targetX-a[0])*Math.sin(Math.PI*t);
    const z=a[2]+(b[2]-a[2])*t;
    const y=a[1]+(b[1]-a[1])*t+.12;
-   level.platforms.push([x,y,z,3.65,0,3.65]);
+   level.platforms.push([x,y,z,4.1,0,4.2]);
   }
  }
 }
