@@ -88,7 +88,16 @@ for(let offset=0;offset<22;offset++){
   walls,lava
  });
 }
-let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],doorMeshes=[],worldGroup
+// Add recognizable obby challenges to every course: jump hurdles and timed spinning sweepers.
+for(const level of levels){
+ level.obstacles=[];
+ for(let i=2;i<level.platforms.length-2;i+=3){
+  const p=level.platforms[i];
+  if(p[3]<2.35||Math.abs(p[2]-level.checkpoint)<2.5)continue;
+  level.obstacles.push({type:Math.floor(i/3)%2===0?'hurdle':'sweeper',platform:i});
+ }
+}
+let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
@@ -157,7 +166,7 @@ function buildRobot(){
  const knot=box(.17,.13,.12,redMat,0,.77,.25,robot);knot.rotation.z=.2;
  scene.add(robot);
 }
-function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[];doorMeshes=[]}
+function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[];obstacleMeshes=[];doorMeshes=[]}
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
@@ -206,6 +215,29 @@ function loadLevel(index){
   wallMeshes.push({x,y,z:pz,len,h,launchSide:-side});
  });
  l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x49301d,.92,.02),0,-.2,0,group);const plankMats=[mat(0x9a6939,.9,.02),mat(0xb17a43,.9,.02),mat(0x82552f,.9,.02)];for(let j=0;j<4;j++){const px=-1.125+j*.75;box(.69,.09,2.94,plankMats[j%plankMats.length],px,.045,0,group);for(const pz of [-1.25,1.25]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),mat(0x35302a,.55,.45));nail.position.set(px,.1,pz);group.add(nail)}}movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
+ // Obby obstacles are placed on solid platforms, away from checkpoint pads.
+ (l.obstacles||[]).forEach((obstacle,i)=>{
+  const p=l.platforms[obstacle.platform];if(!p)return;
+  const [x,y,z,w]=p,top=y+.06;
+  const postMat=mat(0x49301d,.82,.08),accentMat=mat(0xe5a64e,.58,.12);
+  const group=new THREE.Group();group.position.set(x,top,z);worldGroup.add(group);
+  if(obstacle.type==='hurdle'){
+   // A low timber hurdle that must be cleared with a jump.
+   box(.16,.58,.16,postMat,-Math.min(.82,w*.34),.29,0,group);
+   box(.16,.58,.16,postMat, Math.min(.82,w*.34),.29,0,group);
+   box(Math.min(1.95,w*.78),.18,.22,accentMat,0,.52,0,group);
+   obstacleMeshes.push({type:'hurdle',mesh:group,x,y:top,z,width:Math.min(1.95,w*.78),depth:.5,height:.7,phase:i*.7});
+  }else{
+   // A rotating sweeper bar: watch its rhythm, then jump over it.
+   const post= new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.78,10),postMat);post.position.y=.39;group.add(post);
+   const hub=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),accentMat);hub.position.y=.78;group.add(hub);
+   const arm=new THREE.Group();arm.position.y=.78;group.add(arm);
+   const beam=box(Math.min(2.35,w*.86),.16,.2,accentMat,0,0,0,arm);
+   const capMat=mat(0x9e3438,.65,.08);
+   for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),capMat);cap.position.x=side*Math.min(1.12,w*.4);arm.add(cap)}
+   obstacleMeshes.push({type:'sweeper',mesh:group,arm,x,y:top,z,width:Math.min(2.35,w*.86),height:.78,phase:i*.9});
+  }
+ });
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
  const lavaRimMat=mat(0x3a1b22,.8,.05);
  const lavaMat=new THREE.MeshStandardMaterial({color:0xff5a12,emissive:0xff2b00,emissiveIntensity:1.35,roughness:.38,metalness:.05});
@@ -315,6 +347,23 @@ function update(dt){
   }
  }
  p.ridingPlatform=landedOn
+ // Contact with a hurdle or spinning sweeper resets to the last checkpoint; jumping clears them.
+ let obstacleHit=false;
+ for(const obstacle of obstacleMeshes){
+  if(obstacle.type==='sweeper')obstacle.arm.rotation.y=performance.now()/1000*1.9+obstacle.phase;
+  const dx=p.x-obstacle.x,dz=p.z-obstacle.z;
+  if(Math.abs(dx)>obstacle.width/2+.34||Math.abs(dz)>.48)continue;
+  if(obstacle.type==='hurdle'){
+   if(p.y<obstacle.y+obstacle.height-.08)obstacleHit=true;
+  }else{
+   const angle=obstacle.arm.rotation.y;
+   const along=dx*Math.cos(angle)+dz*Math.sin(angle);
+   const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
+   if(Math.abs(along)<obstacle.width/2+.28&&Math.abs(across)<.42&&p.y<obstacle.y+obstacle.height+.28)obstacleHit=true;
+  }
+  if(obstacleHit)break;
+ }
+ if(obstacleHit){respawn();statusEl.textContent='OBBY OBSTACLE! TRY AGAIN'}
  const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
  if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
  if(p.y< -7)respawn()
