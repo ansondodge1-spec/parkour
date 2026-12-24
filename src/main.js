@@ -23,9 +23,9 @@ app.innerHTML=`
 const $=id=>document.getElementById(id)
 const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),bestEl=$('best')
 const levels=[
- {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:76,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-2.8,0,-5,3.5,0,3],[-.3,1,-10,3,0,3],[2.3,1,-15,3.5,0,3],[1,0,-20,3,0,3],[-1.7,1,-25,3,0,3],[-2.6,1,-30,3,0,3],[.2,0,-35,3.5,0,3],[2.5,1,-40,3,0,3],[1,0,-45,3.5,0,3],[-1.8,1,-50,3,0,3],[-2,0,-56,4,0,4],[0,0,-72,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34},
- {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2,1,-5,3,0,3],[-1,1,-10,3,0,3],[-2,2,-15,3,0,3],[1,1,-20,3,0,3],[2.5,2,-25,3,0,3],[0,1,-30,3,0,3],[-2,1,-35,3,0,3],[-1,2,-40,3,0,3],[2,1,-45,3,0,3],[2,0,-51,3,0,3],[-1,1,-57,3,0,3],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37},
- {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3,0,3],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42}
+ {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-2.8,0,-5,3.5,0,3],[-.3,1,-10,3,0,3],[2.3,1,-15,3.5,0,3],[1,0,-20,3,0,3],[-1.7,1,-25,3,0,3],[-2.6,1,-30,3,0,3],[.2,0,-35,3.5,0,3],[2.5,1,-40,3,0,3],[1,0,-45,3.5,0,3],[-1.8,1,-50,3,0,3],[-2,0,-56,4,0,4],[-.5,0,-62,4,0,4],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34},
+ {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2,1,-5,3,0,3],[-1,1,-10,3,0,3],[-2,2,-15,3,0,3],[1,1,-20,3,0,3],[2.5,2,-25,3,0,3],[0,1,-30,3,0,3],[-2,1,-35,3,0,3],[-1,2,-40,3,0,3],[2,1,-45,3,0,3],[2,0,-51,3,0,3],[-1,1,-57,3.5,0,3.5],[-.5,1,-63,3.5,0,3.5],[0,1,-69,3.5,0,3.5],[.5,0,-75,4,0,4],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37},
+ {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3.5,0,3.5],[1,1,-75,3.5,0,3.5],[-1,1,-81,3.5,0,3.5],[0,0,-87,4,0,4],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42}
 ]
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
@@ -33,7 +33,7 @@ const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,collected=new Set()
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -72,14 +72,14 @@ function loadLevel(index){
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
  const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
- // Checkpoint marker sits directly on the nearest solid course platform.
- const checkpointPlatform=l.platforms.reduce((best,p)=>!best||Math.abs(p[2]-l.checkpoint)<Math.abs(best[2]-l.checkpoint)?p:best,null);
- const checkpointXOnPlatform=checkpointPlatform[0]-checkpointPlatform[3]/2+.28;
- const checkpointY=checkpointPlatform[1]+.06;
- const checkpointMarkerZ=checkpointPlatform[2];
- box(.12,2,.12,mat(0xffffff),checkpointXOnPlatform,checkpointY+1,checkpointMarkerZ);
- box(.95,.5,.12,mat(0xffd16d),checkpointXOnPlatform+.5,checkpointY+1.7,checkpointMarkerZ);
- checkpointZ=2;checkpointX=0;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
+ // Keep the checkpoint trigger, marker, and respawn point on the exact same solid platform.
+ const checkpointPlatformData=l.platforms.reduce((best,p)=>!best||Math.abs(p[2]-l.checkpoint)<Math.abs(best[2]-l.checkpoint)?p:best,null);
+ checkpointTargetX=checkpointPlatformData[0];
+ checkpointTargetY=checkpointPlatformData[1]+.06;
+ checkpointTargetZ=checkpointPlatformData[2];
+ box(.12,2,.12,mat(0xffffff),checkpointTargetX- checkpointPlatformData[3]/2+.35,checkpointTargetY+1,checkpointTargetZ);
+ box(.95,.5,.12,mat(0xffd16d),checkpointTargetX+.15,checkpointTargetY+1.7,checkpointTargetZ);
+ checkpointZ=2;checkpointX=0;checkpointY=.06;collected.clear();starsEl.textContent='0 / 5';progressBar.style.width='0%';progressEl.textContent='0%'
  player={x:0,y:.06,z:2,vx:0,vy:0,vz:0,onGround:true,coyote:.13,jumpBuffer:0,airJumps:1,ridingPlatform:null};robot.position.set(0,.06,2)
  lookYaw=0;lookPitch=0;camera.position.set(0,4,9);camera.lookAt(0,1,-4)
 }
@@ -110,7 +110,7 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrow
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()===' '&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const activePointers=new Set();const down=e=>{e.preventDefault();if(activePointers.has(e.pointerId))return;activePointers.add(e.pointerId);try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{if(!activePointers.has(e.pointerId))return;e.preventDefault();activePointers.delete(e.pointerId);if(activePointers.size===0){btn.classList.remove('pressed');if(c!=='jump'&&c!=='dash')touch[c]=false}};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){/* Commentary is disabled. */}
-function respawn(){const support=[...platformMeshes,...movingMeshes].filter(q=>Math.abs(checkpointZ-q.z)<q.d/2+.25&&Math.abs(checkpointX-q.x)<q.w/2+.25).sort((a,b)=>Math.abs(checkpointZ-a.z)-Math.abs(checkpointZ-b.z))[0];player.x=checkpointX;player.y=support?support.mesh.position.y+.06:.06;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=false;player.ridingPlatform=null;player.airJumps=1;say('Pip: “A rewind! The checkpoint technology is really something.”')}
+function respawn(){player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
 function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
@@ -126,7 +126,7 @@ function update(dt){
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
  p.ridingPlatform=landedOn
  if(p.y< -7)respawn()
- if(p.z<l.checkpoint&&checkpointZ===2){checkpointZ=l.checkpoint;checkpointX=p.x;say('Bolt: “Checkpoint activated! That is one less reason to panic.”')}
+ if(p.z<checkpointTargetZ&&checkpointZ===2){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointTargetY;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.ridingPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointZ)<.01&&Math.abs(q.x-checkpointX)<.01)||null;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
  // platform movement
