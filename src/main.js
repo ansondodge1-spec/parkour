@@ -23,11 +23,11 @@ app.innerHTML=`
 const $=id=>document.getElementById(id)
 const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),bestEl=$('best')
 const levels=[
- {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-2.8,0,-5,3.5,0,3],[-.3,1,-10,3,0,3],[2.3,1,-15,3.5,0,3],[1,0,-20,3,0,3],[-1.7,1,-25,3,0,3],[-2.6,1,-30,3,0,3],[.2,0,-35,3.5,0,3],[2.5,1,-40,3,0,3],[1,0,-45,3.5,0,3],[-1.8,1,-50,3,0,3],[-2,0,-56,4,0,4],[-.5,0,-62,4,0,4],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34},
- {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2,1,-5,3,0,3],[-1,1,-10,3,0,3],[-2,2,-15,3,0,3],[1,1,-20,3,0,3],[2.5,2,-25,3,0,3],[0,1,-30,3,0,3],[-2,1,-35,3,0,3],[-1,2,-40,3,0,3],[2,1,-45,3,0,3],[2,0,-51,3,0,3],[-1,1,-57,3.5,0,3.5],[-.5,1,-63,3.5,0,3.5],[0,1,-69,3.5,0,3.5],[.5,0,-75,4,0,4],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37},
- {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3.5,0,3.5],[1,1,-75,3.5,0,3.5],[-1,1,-81,3.5,0,3.5],[0,0,-87,4,0,4],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42}
+ {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-2.8,0,-5,3.5,0,3],[-.3,1,-10,3,0,3],[2.3,1,-15,3.5,0,3],[1,0,-20,3,0,3],[-1.7,1,-25,3,0,3],[-2.6,1,-30,3,0,3],[.2,0,-35,3.5,0,3],[2.5,1,-40,3,0,3],[1,0,-45,3.5,0,3],[-1.8,1,-50,3,0,3],[-2,0,-56,4,0,4],[-.5,0,-62,4,0,4],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34,lava:[[4,0,0,1.15,1.05],[9,0,0,1.05,1.05]]},
+ {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2,1,-5,3,0,3],[-1,1,-10,3,0,3],[-2,2,-15,3,0,3],[1,1,-20,3,0,3],[2.5,2,-25,3,0,3],[0,1,-30,3,0,3],[-2,1,-35,3,0,3],[-1,2,-40,3,0,3],[2,1,-45,3,0,3],[2,0,-51,3,0,3],[-1,1,-57,3.5,0,3.5],[-.5,1,-63,3.5,0,3.5],[0,1,-69,3.5,0,3.5],[.5,0,-75,4,0,4],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
+ {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2,1,-5,3,0,3],[0,2,-10,3,0,3],[2,2,-15,3,0,3],[2,1,-21,3,0,3],[-1,2,-27,3,0,3],[-2.5,2,-33,3,0,3],[0,1,-39,3,0,3],[2,2,-45,3,0,3],[1,2,-51,3,0,3],[-2,1,-57,3,0,3],[-1,2,-63,3,0,3],[2,1,-69,3.5,0,3.5],[1,1,-75,3.5,0,3.5],[-1,1,-81,3.5,0,3.5],[0,0,-87,4,0,4],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
 ]
-let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],worldGroup
+let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
@@ -60,7 +60,7 @@ function buildRobot(){
  box(.18,.12,.1,goldMat,0,1.92,0,robot)
  scene.add(robot)
 }
-function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[]}
+function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[]}
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
@@ -69,6 +69,18 @@ function loadLevel(index){
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})})
  l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
+ // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
+ const lavaRimMat=mat(0x3a1b22,.8,.05);
+ const lavaMat=new THREE.MeshStandardMaterial({color:0xff5a12,emissive:0xff2b00,emissiveIntensity:1.35,roughness:.38,metalness:.05});
+ const lavaCoreMat=new THREE.MeshStandardMaterial({color:0xffc044,emissive:0xff6500,emissiveIntensity:1.8,roughness:.3});
+ (l.lava||[]).forEach(([platformIndex,ox,oz,w,d],i)=>{
+  const base=l.platforms[platformIndex];if(!base)return;
+  const [px,py,pz]=base,x=px+ox,z=pz+oz,top=py+.105;
+  box(w+.22,.12,d+.22,lavaRimMat,x,py+.085,z);
+  const surface=box(w,.07,d,lavaMat,x,top,z);
+  const core=box(w*.58,.025,d*.24,lavaCoreMat,x,top+.045,z);
+  lavaMeshes.push({x,z,w,d,top,surface,core,phase:i*1.7});
+ })
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
  const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
@@ -125,6 +137,8 @@ function update(dt){
  const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
  p.ridingPlatform=landedOn
+ const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
+ if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
  if(p.y< -7)respawn()
  if(p.z<checkpointTargetZ&&checkpointZ===2){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointTargetY;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.ridingPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointZ)<.01&&Math.abs(q.x-checkpointX)<.01)||null;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
@@ -136,6 +150,7 @@ function update(dt){
  robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
  robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*10))*.035*run:0
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
+ lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.core.material.emissiveIntensity=1.55*pulse;v.core.scale.x=.85+Math.sin(performance.now()/390+v.phase)*.12})
  const focus=new THREE.Vector3(p.x*.45,p.y+1.1,p.z-4);const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));const target=focus.clone().add(offset);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(focus)
  if(now>=dashUntil&&statusEl.textContent==='DASH BOOST!')statusEl.textContent='RUN IN PROGRESS';const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
