@@ -109,7 +109,9 @@ for(const level of levels){
   const p=level.platforms[i];
   if(p[3]<2.35||Math.abs(p[2]-level.checkpoint)<2.5)continue;
   const types=['hurdle','sweeper','spinner','slalom'];
-  level.obstacles.push({type:types[Math.floor(i/2)%types.length],platform:i});
+  const type=types[Math.floor(i/2)%types.length];
+  if(type==='spinner'){p[3]=Math.max(p[3],10);p[5]=Math.max(p[5],9)}
+  level.obstacles.push({type,platform:i});
  }
 }
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
@@ -118,7 +120,7 @@ const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,obstacleLaunchReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -243,15 +245,17 @@ function loadLevel(index){
    box(Math.min(1.95,w*.78),.18,.22,accentMat,0,.52,0,group);
    obstacleMeshes.push({type:'hurdle',mesh:group,x,y:top,z,width:Math.min(1.95,w*.78),depth:.5,height:.7,phase:i*.7});
   }else if(obstacle.type==='sweeper'||obstacle.type==='spinner'){
-   // Low sweepers and raised spinning bars create different jump timings.
-   const raised=obstacle.type==='spinner',barHeight=raised?1.42:.78;
+   // Sweepers stay compact; spinner platforms get a broad, high-impact rotating cross.
+   const raised=obstacle.type==='spinner',barHeight=raised?1.65:.78;
    const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,barHeight,10),postMat);post.position.y=barHeight/2;group.add(post);
    const hub=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),accentMat);hub.position.y=barHeight;group.add(hub);
    const arm=new THREE.Group();arm.position.y=barHeight;group.add(arm);
-   box(Math.min(2.35,w*.86),.16,.2,accentMat,0,0,0,arm);
+   const spinWidth=raised?Math.min(8.6,w*.88):Math.min(2.35,w*.86);
+   box(spinWidth,.22,.34,accentMat,0,0,0,arm);
+   if(raised){const cross=box(.34,.22,spinWidth,accentMat,0,.015,0,arm);cross.material=accentMat}
    const capMat=mat(0x9e3438,.65,.08);
-   for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),capMat);cap.position.x=side*Math.min(1.12,w*.4);arm.add(cap)}
-   obstacleMeshes.push({type:obstacle.type,mesh:group,arm,x,y:top,z,width:Math.min(2.35,w*.86),height:barHeight,phase:i*.9});
+   for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(raised?.24:.14,10,8),capMat);cap.position.x=side*spinWidth*.48;arm.add(cap)}
+   obstacleMeshes.push({type:obstacle.type,mesh:group,arm,x,y:top,z,width:spinWidth,height:barHeight,phase:i*.9});
   }else{
    // Staggered training posts force a quick left-right weave.
    const postMat2=mat(0x7b4930,.82,.05);
@@ -372,11 +376,30 @@ function update(dt){
   }
  }
  p.ridingPlatform=landedOn
- // Contact with a hurdle or spinning sweeper resets to the last checkpoint; jumping clears them.
+ // Ordinary obby hazards still reset; giant spinners launch the ninja instead.
  let obstacleHit=false;
  for(const obstacle of obstacleMeshes){
   if(obstacle.arm)obstacle.arm.rotation.y=performance.now()/1000*(obstacle.type==='spinner'?1.35:1.9)+obstacle.phase;
   const dx=p.x-obstacle.x,dz=p.z-obstacle.z;
+  if(obstacle.type==='spinner'){
+   if(now<obstacleLaunchReadyAt||p.y>obstacle.y+obstacle.height+1.1||p.y+1.75<obstacle.y+obstacle.height-.5)continue;
+   const angle=obstacle.arm.rotation.y;
+   const along=dx*Math.cos(angle)+dz*Math.sin(angle);
+   const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
+   const crossAlong=dx*Math.cos(angle+Math.PI/2)+dz*Math.sin(angle+Math.PI/2);
+   const crossAcross=-dx*Math.sin(angle+Math.PI/2)+dz*Math.cos(angle+Math.PI/2);
+   const hitMain=Math.abs(along)<obstacle.width/2+.48&&Math.abs(across)<.58;
+   const hitCross=Math.abs(crossAlong)<obstacle.width/2+.48&&Math.abs(crossAcross)<.58;
+   if(hitMain||hitCross){
+    const tangent=hitMain?angle:angle+Math.PI/2;
+    const direction=(Math.cos(tangent)*dz-Math.sin(tangent)*dx)>=0?1:-1;
+    p.vx=Math.cos(tangent)*9.5*direction;
+    p.vz=Math.min(-6.5,Math.sin(tangent)*9.5*direction-3);
+    p.vy=10.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
+    obstacleLaunchReadyAt=now+850;statusEl.textContent='SPINNER LAUNCH!';
+   }
+   continue;
+  }
   if(Math.abs(dz)>.58)continue;
   if(obstacle.type==='slalom'){
    for(const side of [-1,1]){
