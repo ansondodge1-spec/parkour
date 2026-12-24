@@ -108,7 +108,7 @@ for(const level of levels){
  for(let i=2;i<level.platforms.length-2;i+=2){
   const p=level.platforms[i];
   if(p[3]<2.35||Math.abs(p[2]-level.checkpoint)<2.5)continue;
-  const types=['hurdle','sweeper','spinner','slalom'];
+  const types=['hurdle','spinner','slalom'];
   const type=types[Math.floor(i/2)%types.length];
   if(type==='spinner'){p[3]=Math.max(p[3],10);p[5]=Math.max(p[5],9)}
   level.obstacles.push({type,platform:i});
