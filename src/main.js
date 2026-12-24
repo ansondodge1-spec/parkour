@@ -127,7 +127,7 @@ for(const level of levels){
   level.obstacles.push({type,platform:i});
  }
 }
-let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
+let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],bonusMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
@@ -196,7 +196,7 @@ function buildRobot(){
  const knot=box(.17,.13,.12,redMat,0,.77,.25,robot);knot.rotation.z=.2;
  scene.add(robot);
 }
-function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[];obstacleMeshes=[];doorMeshes=[]}
+function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];bonusMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[];obstacleMeshes=[];doorMeshes=[]}
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
@@ -381,18 +381,33 @@ function loadLevel(index){
   const platform=target.platform;
   let starX=THREE.MathUtils.clamp(s[0],platform.x-platform.w/2+.58,platform.x+platform.w/2-.58);
   let starZ=THREE.MathUtils.clamp(s[2],platform.z-platform.d/2+.58,platform.z+platform.d/2-.58);
-  // Every other star is an optional detour near the outer corner of its platform.
-  // Keep it safely on the grass, but away from the usual straight-through route.
+  // Every other star gets its own two-platform side route with real jump gaps.
+  // The branch is separate from the main route and is included in solid collisions.
+  let starY=platform.mesh.position.y+.06+1.02;
   if(i%2===1){
    const next=platformMeshes[target.index+1];
    const previous=platformMeshes[target.index-1];
    const routeDirection=next?Math.sign(next.x-platform.x):(previous?Math.sign(platform.x-previous.x):1);
    const side=routeDirection===0?1:-routeDirection;
-   starX=platform.x+side*Math.max(0,platform.w/2-.9);
-   const zSide=i%4===1?1:-1;
-   starZ=platform.z+zSide*Math.max(0,platform.d/2-.85);
+   const branchMaterial=mat(0x59452b,.95,.02);
+   const branchTop=makeGrassMaterial();
+   for(let step=0;step<2;step++){
+    const distance=platform.w/2+(step===0?1.55:4.0);
+    const x=platform.x+side*distance;
+    const z=platform.z+(step===0?.45:-.65);
+    const y=platform.mesh.position.y+.32*(step+1);
+    const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);
+    box(1.9,.45,1.9,branchMaterial,0,-.22,0,group);
+    const turf=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),branchTop);
+    turf.rotation.x=-Math.PI/2;turf.position.y=.012;group.add(turf);
+    for(let tuft=0;tuft<9;tuft++){
+     const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.14,3),mat(tuft%2?0x68ad45:0x347c30,1,0));
+     blade.position.set(-.78+(tuft%3)*.72,.09,-.72+Math.floor(tuft/3)*.72);group.add(blade);
+    }
+    bonusMeshes.push({mesh:group,x,y,z,w:1.9,d:1.9,moving:false,baseX:x});
+    if(step===1){starX=x;starZ=z;starY=y+.06+1.02}
+   }
   }
-  const starY=platform.mesh.position.y+.06+1.02;
   const gem=new THREE.Mesh(starGeo,tokenMat);gem.position.set(starX,starY,starZ);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:starY});
  });
  // Traditional dojo entrance: two shoji-style wooden doors slide apart as the ninja approaches.
@@ -472,7 +487,7 @@ function update(dt){
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
  for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
  // Solid platform collision: land on tops, block undersides, and stop the player at platform sides.
- const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null;const bodyH=1.75,bodyR=.3;
+ const all=[...platformMeshes,...bonusMeshes,...movingMeshes];p.onGround=false;let landedOn=null;const bodyH=1.75,bodyR=.3;
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06,bottom=m.position.y-.39,dx=p.x-m.position.x,dz=p.z-m.position.z,overX=Math.abs(dx)<plat.w/2+bodyR,overZ=Math.abs(dz)<plat.d/2+bodyR;
   if(overX&&overZ&&p.vy<=0&&oldY>=top-.16&&p.y<=top){p.y=top;p.vy=0;p.onGround=true;landedOn=plat;continue}
   if(overX&&overZ&&p.vy>0&&oldY+bodyH<=bottom+.12&&p.y+bodyH>=bottom){p.y=bottom-bodyH;p.vy=0;continue}
