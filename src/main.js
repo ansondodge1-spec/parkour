@@ -562,6 +562,8 @@ function update(dt){
    else{const side=oldZ<m.position.z?-1:1;p.z=m.position.z+side*(plat.d/2+bodyR);if(p.vz*side<0)p.vz=0}
   }
  }
+ // Refresh the midair jump whenever the ninja lands, so stepping off an edge always leaves a recovery jump.
+ if(landedOn){p.airJumps=1}
  p.ridingPlatform=landedOn
  // Every training obstacle launches the ninja on contact; spike/lava hazards remain separate.
  for(const obstacle of obstacleMeshes){
