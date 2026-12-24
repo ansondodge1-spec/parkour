@@ -104,8 +104,54 @@ function loadLevel(index){
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);const turf=new THREE.Mesh(new THREE.PlaneGeometry(w,d),grassMat);turf.rotation.x=-Math.PI/2;turf.position.y=.012;turf.receiveShadow=true;group.add(turf);for(let n=0;n<Math.floor(w*3);n++){const gx=-w/2+.18+Math.random()*(w-.36),gz=-d/2+.18+Math.random()*(d-.36);const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,3),mat([0x4d9b39,0x68ad45,0x347c30][n%3],1,0));blade.position.set(gx,.09,gz);blade.rotation.z=(Math.random()-.5)*.45;group.add(blade)}platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
- // Wall-run panels mark special wall-jump sections along the zigzag route.
- (l.walls||[]).forEach(([platformIndex],i)=>{const base=l.platforms[platformIndex],next=l.platforms[platformIndex+1];if(!base||!next)return;const [px,py,pz,w,,d]=base;const side=next[0]>=px?-1:1;const h=4.1,len=Math.max(3.4,d+.65),x=px+side*(w/2-.06),y=py+.06;const wallMat=mat(0x202b38,.78,.12);box(.3,h,len,wallMat,x,y+h/2,pz);box(.38,.16,len+.12,mat(l.accent,.42,.25),x,y+h-.05,pz);wallMeshes.push({x,y,z:pz,len,h,launchSide:-side})});
+ // Themed wall-run panels: rooftop masonry, neon-lit panels, or cloud-temple stone.
+ (l.walls||[]).forEach(([platformIndex],i)=>{
+  const base=l.platforms[platformIndex],next=l.platforms[platformIndex+1];if(!base||!next)return;
+  const [px,py,pz,w,,d]=base,side=next[0]>=px?-1:1;
+  const h=4.1,len=Math.max(3.4,d+.65),x=px+side*(w/2-.06),y=py+.06;
+  const themeIndex=levelIndex;
+  const wallBase=themeIndex===0?mat(0x26384b,.88,.08):themeIndex===1?mat(0x211d3b,.72,.2):mat(0x526b68,.96,.02);
+  const wallInset=themeIndex===0?mat(0x40566b,.82,.12):themeIndex===1?mat(0x332b58,.68,.24):mat(0x78928a,.98,.01);
+  const trim=mat(l.accent,themeIndex===1?.32:.5,themeIndex===1?.55:.22);
+  const beam=themeIndex===2?mat(0xd1d8c6,.82,.04):mat(0x111a28,.78,.16);
+  // Main wall body and framed inset panels.
+  box(.34,h,len,wallBase,x,y+h/2,pz);
+  box(.055,h-.42,len-.42,wallInset,x+side*.2,y+h/2,pz);
+  for(let j=0;j<3;j++){
+   const panelZ=pz-len/2+.72+j*(len-1.44)/2;
+   box(.045,h-.9,.075,beam,x+side*.235,y+h/2,panelZ);
+  }
+  // Strong top/bottom rails and glowing course-color accents.
+  box(.48,.18,len+.16,beam,x,y+h-.08,pz);
+  box(.44,.13,len+.1,trim,x+side*.245,y+h-.3,pz);
+  box(.44,.13,len+.1,trim,x+side*.245,y+.3,pz);
+  // Repeated vertical supports give the wall a deliberate architectural style.
+  for(const zOff of [-len/2+.16,len/2-.16]){
+   box(.48,h,.16,beam,x,y+h/2,pz+zOff);
+  }
+  if(themeIndex===1){
+   // Neon Heights: thin luminous ribs and a bright center stripe.
+   for(let j=0;j<5;j++){
+    const zOff=-len/2+.48+j*(len-.96)/4;
+    box(.035,h-.72,.035,trim,x+side*.27,y+h/2,pz+zOff);
+   }
+  }else if(themeIndex===2){
+   // Cloud Circuit: pale temple-stone caps with subtle jade-colored inset details.
+   box(.48,.12,len+.2,mat(0xc4d2c5,.9,.02),x,y+h-.02,pz);
+   for(let j=0;j<4;j++){
+    const zOff=-len/2+.55+j*(len-1.1)/3;
+    box(.04,h-.85,.05,trim,x+side*.26,y+h/2,pz+zOff);
+   }
+  }else{
+   // Skyline Sprint: rooftop-style corner braces and warm metal rivets.
+   for(const zOff of [-len/2+.42,len/2-.42]){
+    box(.46,.12,.12,trim,x+side*.24,y+h-.48,pz+zOff);
+    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),mat(0xd5a36c,.42,.48));
+    rivet.position.set(x+side*.29,y+h-.52,pz+zOff);worldGroup.add(rivet);
+   }
+  }
+  wallMeshes.push({x,y,z:pz,len,h,launchSide:-side});
+ });
  l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x49301d,.92,.02),0,-.2,0,group);const plankMats=[mat(0x9a6939,.9,.02),mat(0xb17a43,.9,.02),mat(0x82552f,.9,.02)];for(let j=0;j<4;j++){const px=-1.125+j*.75;box(.69,.09,2.94,plankMats[j%plankMats.length],px,.045,0,group);for(const pz of [-1.25,1.25]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),mat(0x35302a,.55,.45));nail.position.set(px,.1,pz);group.add(nail)}}movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
  const lavaRimMat=mat(0x3a1b22,.8,.05);
