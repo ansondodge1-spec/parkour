@@ -27,6 +27,12 @@ const levels=[
  {name:'Crimson Rooftops',title:'Crimson<br><em>Rooftops</em>',desc:'Cross lantern-lit rooftops and master your first wall jumps.',length:86,theme:0x19172b,accent:0xe8a65c,platforms:[[0,0,2,7,0,7],[2.7,1,-4,2.9,0,3],[-1.2,1.8,-9,2.7,0,3],[-3.1,2.6,-14,2.8,0,3],[.8,1.6,-19,2.7,0,3],[3.1,2.5,-24,2.7,0,3],[-.7,1.5,-29,3.1,0,3],[-3, .6,-34,2.7,0,3],[.8,1.5,-39,2.8,0,3],[3,2.4,-44,2.7,0,3],[-.8,1.4,-49,3,0,3],[-2.9,.5,-55,2.8,0,3],[.9,1.4,-61,3,0,3],[2.9,2.3,-67,2.8,0,3],[-.8,1.2,-73,3.1,0,3],[-2, .5,-78,3.2,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,walls:[[2,-1],[5,1],[8,-1],[12,1]],lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
  {name:'Moonlit Pagoda',title:'Moonlit<br><em>Pagoda</em>',desc:'Climb the moonlit pagoda through a tougher route of shifting heights.',length:94,theme:0x172a29,accent:0x76c9a5,platforms:[[0,0,2,7,0,7],[-2.7,1,-4,2.9,0,3],[1.1,2,-9,2.7,0,3],[3.2,2.8,-14,2.8,0,3],[-.8,1.8,-19,2.7,0,3],[-3,2.7,-24,2.7,0,3],[.9,1.7,-29,2.8,0,3],[3.1,.7,-34,2.7,0,3],[-.8,1.7,-39,2.8,0,3],[-3,2.6,-44,2.7,0,3],[.9,1.6,-49,2.8,0,3],[3, .6,-55,2.8,0,3],[-.9,1.6,-61,2.8,0,3],[-3,2.5,-67,2.8,0,3],[.8,1.5,-73,3,0,3],[2.8,.5,-79,3.2,0,3.2],[-1,0,-85,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,walls:[[2,1],[5,-1],[8,1],[11,-1],[14,1]],lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
 ]
+// Widen the original courses into broad, visible side-to-side routes.
+for (const level of levels) {
+ level.platforms.forEach(p=>{p[0]*=1.8});
+ level.stars.forEach(p=>{p[0]*=1.8});
+ level.moving.forEach(m=>{m.x*=1.8});
+}
 // Extend the tour to 25 named courses. Later courses steadily add route length,
 // tighter platforms, more wall-run sections and more spike hazards.
 const courseNames=["Hidden Dojo","Crimson Rooftops","Moonlit Pagoda","Bamboo Crossing","Shadow Courtyard","Lantern Ridge","Jade Temple Run","Shogun's Stairway","Silent Storm","Foxfire Path","Ronin's Ascent","Koi Pond Gauntlet","Scarlet Torii Trail","Thunder Monastery","Nightfall Narrows","Dragon's Spine","Ghost Lantern Run","Oni Fortress","Thousand-Step Trial","Celestial Dojo","Blackwind Summit","Crimson Dragon Gate","Shattered Pagoda","Shogun's Last Test","Master Shinobi"];
@@ -41,8 +47,8 @@ for(let offset=0;offset<22;offset++){
  const platforms=[[0,0,2,7,0,7]];
  let previousX=0,previousY=.55;
  for(let i=1;i<segmentCount-1;i++){
-  const desired=Math.sin(i*1.17+offset*.53)*2.55+Math.sin(i*.41+offset*.8)*.35;
-  const x=clampCourse(previousX+clampCourse(desired-previousX,-2.05,2.05),-3.25,3.25);
+  const desired=Math.sin(i*1.17+offset*.53)*7.2+Math.sin(i*.41+offset*.8)*1.1;
+  const x=clampCourse(previousX+clampCourse(desired-previousX,-3.65,3.65),-8.6,8.6);
   const y=clampCourse(1.05+Math.sin(i*1.31+offset*.37)*(.28+difficulty*.62),.35,2.55);
   const width=clampCourse(platformWidth+Math.sin(i*1.7+offset)*.18,2.15,2.9);
   platforms.push([x,y,-i*spacing,width,0,2.75]);
@@ -294,7 +300,7 @@ function update(dt){
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
  if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
- const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
+ const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-10.2,10.2)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
  for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
  // Solid platform collision: land on tops, block undersides, and stop the player at platform sides.
