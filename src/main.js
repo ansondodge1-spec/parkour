@@ -37,6 +37,13 @@ let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,for
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
+function makeGrassMaterial(){
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#397d32';ctx.fillRect(0,0,128,128);
+ for(let i=0;i<900;i++){const x=Math.random()*128,y=Math.random()*128;ctx.fillStyle=['#2e692b','#4b9638','#68a847','#245b29'][i%4];ctx.globalAlpha=.35+Math.random()*.45;ctx.fillRect(x,y,1+Math.random()*2,2+Math.random()*5)}
+ ctx.globalAlpha=1;const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);texture.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:1,metalness:0});
+}
 function box(w,h,d,material,x,y,z,parent=worldGroup){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x172d49);scene.fog=new THREE.Fog(0x172d49,24,85)
@@ -67,13 +74,13 @@ function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.travers
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
- const platformMat=mat(0x304d69),edgeMat=mat(l.accent,.32,.45),groundMat=mat(0x17263b)
+ const platformMat=mat(0x59452b,.95,.02),grassMat=makeGrassMaterial(),groundMat=mat(0x17263b)
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
- l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
+ l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);const turf=new THREE.Mesh(new THREE.PlaneGeometry(w,d),grassMat);turf.rotation.x=-Math.PI/2;turf.position.y=.012;turf.receiveShadow=true;group.add(turf);for(let n=0;n<Math.floor(w*3);n++){const gx=-w/2+.18+Math.random()*(w-.36),gz=-d/2+.18+Math.random()*(d-.36);const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,3),mat([0x4d9b39,0x68ad45,0x347c30][n%3],1,0));blade.position.set(gx,.09,gz);blade.rotation.z=(Math.random()-.5)*.45;group.add(blade)}platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
  // Wall-run panels mark special wall-jump sections along the zigzag route.
  (l.walls||[]).forEach(([platformIndex],i)=>{const base=l.platforms[platformIndex],next=l.platforms[platformIndex+1];if(!base||!next)return;const [px,py,pz,w,,d]=base;const side=next[0]>=px?-1:1;const h=4.1,len=Math.max(3.4,d+.65),x=px+side*(w/2-.06),y=py+.06;const wallMat=mat(0x202b38,.78,.12);box(.3,h,len,wallMat,x,y+h/2,pz);box(.38,.16,len+.12,mat(l.accent,.42,.25),x,y+h-.05,pz);wallMeshes.push({x,y,z:pz,len,h,launchSide:-side})});
- l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
+ l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x49301d,.92,.02),0,-.2,0,group);const plankMats=[mat(0x9a6939,.9,.02),mat(0xb17a43,.9,.02),mat(0x82552f,.9,.02)];for(let j=0;j<4;j++){const px=-1.125+j*.75;box(.69,.09,2.94,plankMats[j%plankMats.length],px,.045,0,group);for(const pz of [-1.25,1.25]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),mat(0x35302a,.55,.45));nail.position.set(px,.1,pz);group.add(nail)}}movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
  const lavaRimMat=mat(0x3a1b22,.8,.05);
  const lavaMat=new THREE.MeshStandardMaterial({color:0xff5a12,emissive:0xff2b00,emissiveIntensity:1.35,roughness:.38,metalness:.05});
