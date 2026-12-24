@@ -318,7 +318,7 @@ function update(dt){
  const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
  if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
  if(p.y< -7)respawn()
- if(p.z<checkpointTargetZ&&checkpointZ===2){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointTargetY;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.ridingPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointZ)<.01&&Math.abs(q.x-checkpointX)<.01)||null;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
+ const checkpointPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointTargetZ)<.01&&Math.abs(q.x-checkpointTargetX)<.01);\n if(checkpointZ===2&&p.onGround&&checkpointPlatform&&p.ridingPlatform===checkpointPlatform){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointPlatform.mesh.position.y+.06;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
  // Open the dojo shoji doors smoothly when the player reaches the final approach.
