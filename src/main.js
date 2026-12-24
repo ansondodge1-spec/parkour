@@ -54,21 +54,47 @@ function init(){
  clock=new THREE.Clock();buildRobot();loadLevel(0);resize();window.addEventListener('resize',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(host);animate()
 }
 function buildRobot(){
- // A masked shinobi replaces the old boxy robot avatar.
- robot=new THREE.Group();const suitMat=mat(0x17202b,.82,.08),armorMat=mat(0x293543,.68,.12),maskMat=mat(0x0b111b,.9,.02),redMat=mat(0xc94343,.55,.08),eyeMat=mat(0xffd7a0,.32,.15)
- const torso=box(.72,.78,.42,suitMat,0,.98,0,robot);torso.position.y=.98
- const chest=box(.76,.18,.46,armorMat,0,1.15,-.015,robot);chest.position.y=1.15
- const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,20,16),suitMat);hood.scale.set(1,1.12,.92);hood.position.set(0,1.68,0);robot.add(hood)
- const face=box(.48,.23,.055,maskMat,0,1.56,-.335,robot)
- for(const x of [-.135,.135]){const eye=box(.095,.045,.035,eyeMat,x,1.67,-.369,robot);eye.rotation.z=x<0?-.08:.08}
- box(.78,.11,.09,redMat,0,1.88,-.02,robot)
- const scarf=box(.14,.1,.65,redMat,.31,1.82,.34,robot);scarf.rotation.x=-.18;scarf.rotation.z=-.16
- const limbMat=mat(0x222d39,.8,.06),wrapMat=mat(0x9d3b3b,.72,.04)
- for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.22,.55,0);robot.add(leg);box(.22,.58,.24,limbMat,0,-.2,0,leg);box(.28,.13,.38,maskMat,0,-.49,-.07,leg);box(.23,.09,.25,wrapMat,0,-.28,-.01,leg);robotParts.push({mesh:leg,type:'leg',side})
-  const arm=new THREE.Group();arm.position.set(side*.46,1.18,0);robot.add(arm);box(.2,.52,.22,limbMat,0,-.18,0,arm);box(.24,.2,.25,maskMat,0,-.45,-.015,arm);box(.21,.12,.23,wrapMat,0,-.3,-.015,arm);robotParts.push({mesh:arm,type:'arm',side})
+ // Cloth-wrapped shinobi with a hood, face mask, headband tails, sash and wrapped limbs.
+ robot=new THREE.Group();
+ const suitMat=mat(0x101923,.94,.02),foldMat=mat(0x202d3b,.96,.01),armorMat=mat(0x303d4a,.72,.12),maskMat=mat(0x080d15,.98,.01),redMat=mat(0xb8323b,.72,.04),redDark=mat(0x79232d,.82,.02),eyeMat=mat(0xffdda0,.28,.12),metalMat=mat(0x9aa7b2,.42,.48);
+ // Tunic and layered chest wrap.
+ box(.66,.78,.4,suitMat,0,.98,0,robot);
+ box(.7,.2,.43,foldMat,0,1.2,-.018,robot);
+ const sash=box(.18,.82,.035,redMat,-.18,1.08,-.232,robot);sash.rotation.z=-.22;
+ box(.76,.13,.45,maskMat,0,.68,0,robot);
+ box(.22,.16,.12,redMat,.18,.68,-.26,robot);
+ // Hood silhouette and wrapped lower face.
+ const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,24,18),suitMat);hood.scale.set(1.04,1.14,.98);hood.position.set(0,1.7,0);robot.add(hood);
+ const faceWrap=box(.49,.27,.09,maskMat,0,1.52,-.326,robot);
+ box(.5,.055,.035,foldMat,0,1.43,-.38,robot);
+ // Narrow eye opening and two focused eyes.
+ box(.5,.085,.045,maskMat,0,1.68,-.354,robot);
+ for(const x of [-.14,.14]){
+  const eye=box(.105,.035,.025,eyeMat,x,1.665,-.382,robot);eye.rotation.z=x<0?-.12:.12;
+  const brow=box(.13,.035,.035,suitMat,x,1.72,-.37,robot);brow.rotation.z=x<0?-.18:.18;
  }
- scene.add(robot)
+ // Red forehead band with two cloth tails streaming behind the head.
+ box(.79,.105,.09,redMat,0,1.91,-.015,robot);
+ const tailA=box(.12,.075,.72,redMat,.27,1.88,.48,robot);tailA.rotation.x=-.12;tailA.rotation.z=-.13;
+ const tailB=box(.1,.06,.56,redDark,.39,1.82,.43,robot);tailB.rotation.x=-.2;tailB.rotation.z=-.24;
+ // Shoulder guards, forearm wraps and shinobi boots.
+ const limbMat=mat(0x17212c,.9,.03),wrapMat=mat(0xb33b42,.8,.02),bootMat=mat(0x090f17,.96,.01);
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),armorMat);shoulder.scale.set(1.2,.72,1);shoulder.position.set(side*.43,1.35,-.005);robot.add(shoulder);
+  const leg=new THREE.Group();leg.position.set(side*.22,.55,0);robot.add(leg);
+  box(.2,.56,.23,limbMat,0,-.2,0,leg);
+  box(.29,.14,.39,bootMat,0,-.49,-.075,leg);
+  const shinWrap=box(.215,.1,.25,wrapMat,0,-.27,-.012,leg);shinWrap.rotation.z=side*.06;
+  robotParts.push({mesh:leg,type:'leg',side});
+  const arm=new THREE.Group();arm.position.set(side*.46,1.2,0);robot.add(arm);
+  box(.19,.48,.2,limbMat,0,-.17,0,arm);
+  box(.24,.18,.24,bootMat,0,-.43,-.025,arm);
+  const forearm=box(.22,.13,.24,wrapMat,0,-.29,-.02,arm);forearm.rotation.z=side*.08;
+  robotParts.push({mesh:arm,type:'arm',side});
+ }
+ // Small tied knot at the back of the waist.
+ const knot=box(.17,.13,.12,redMat,0,.77,.25,robot);knot.rotation.z=.2;
+ scene.add(robot);
 }
 function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[]}
 function loadLevel(index){
@@ -180,10 +206,20 @@ function update(dt){
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
  // Moving platforms were updated before player physics.
- robot.position.set(p.x,p.y,p.z);robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,steer*.18,dt*7)
- const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0
- robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
- robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*10))*.035*run:0
+ robot.position.set(p.x,p.y,p.z);
+ const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0;
+ const movingForward=p.vz<-.25,airborne=!p.onGround;
+ const stride=Math.sin(performance.now()/1000*(movingForward?11:8));
+ robot.rotation.y=THREE.MathUtils.lerp(robot.rotation.y,steer*.22,dt*8);
+ // Lean into a sprint, crouch slightly while moving, and tuck into jumps.
+ robot.rotation.x=THREE.MathUtils.damp(robot.rotation.x,airborne?-.12:movingForward?-.09*run:0,9,dt);
+ robot.rotation.z=THREE.MathUtils.damp(robot.rotation.z,-steer*.12,8,dt);
+ robotParts.forEach(part=>{
+  if(part.type==='leg')part.mesh.rotation.x=airborne?(.45*part.side):stride*.72*run*part.side;
+  else part.mesh.rotation.x=airborne?(-.95):-.25-stride*.58*run*part.side;
+  part.mesh.rotation.z=part.type==='arm'?part.side*(airborne?.12:.04):0;
+ });
+ robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*11))*.045*run:0;
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
  lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.spikes.forEach((spike,i)=>{spike.material.emissiveIntensity=1.55*pulse;spike.scale.y=1+Math.sin(performance.now()/310+v.phase+i*.7)*.08})})
  const focus=new THREE.Vector3(p.x*.45,p.y+1.1,p.z-4);const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));const target=focus.clone().add(offset);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(focus)
