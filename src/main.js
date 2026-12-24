@@ -103,6 +103,7 @@ function loadLevel(index){
  })
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
+ const edgeMat=mat(l.accent,.42,.28);
  const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
  // Keep the checkpoint trigger, marker, and respawn point on the exact same solid platform.
  const checkpointPlatformData=l.platforms.reduce((best,p)=>!best||Math.abs(p[2]-l.checkpoint)<Math.abs(best[2]-l.checkpoint)?p:best,null);
