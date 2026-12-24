@@ -223,7 +223,8 @@ function update(dt){
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
  // Open the dojo shoji doors smoothly when the player reaches the final approach.
- const doorApproach=THREE.MathUtils.clamp((l.length+p.z+9)/7,0,1);
+ const distanceToFinish=l.length+p.z;
+ const doorApproach=THREE.MathUtils.clamp((12-distanceToFinish)/8,0,1);
  const doorOpen=doorApproach*doorApproach*(3-2*doorApproach);
  doorMeshes.forEach(door=>{const targetX=THREE.MathUtils.lerp(door.closedX,door.openX,doorOpen);door.mesh.position.x=THREE.MathUtils.damp(door.mesh.position.x,targetX,5.5,dt)});
  // Moving platforms were updated before player physics.
