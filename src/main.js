@@ -9,12 +9,12 @@ app.innerHTML=`
   <aside class="side-panel"><p class="eyebrow">NINJA PARKOUR TOUR</p><h1 id="level-title">Skyline<br><em>Sprint</em></h1><p class="intro" id="level-desc">Run, leap and balance your way across the rooftops.</p>
    <div class="stat-grid"><div><small>TIME</small><strong id="timer">00:00.0</strong></div><div><small>STARS</small><strong id="stars">0 / 5</strong></div></div>
    <div class="progress-wrap"><div class="progress-label"><span>COURSE PROGRESS</span><b id="progress">0%</b></div><div class="progress"><i id="progress-bar"></i></div></div>
-   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump / wall jump near a wall</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
+   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump / wall jump off marked walls</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
   <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
    <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="forward" aria-label="Move forward">▲</button><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="back" aria-label="Move backwards">▼</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
-    <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">SHINOBI PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Master the rooftops. Chain wall jumps. Become a shadow legend.</p><button id="start">START RUN <span>→</span></button></div></div>
+    <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">SHINOBI PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Master the rooftops. Bounce off walls to reach distant platforms.</p><button id="start">START RUN <span>→</span></button></div></div>
     <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
    </div><div class="stage-foot"><span>TIP: DRAG TO LOOK AROUND • TIME YOUR JUMPS</span><span>BEST <b id="best">—</b></span></div>
   </section>
@@ -72,7 +72,7 @@ function loadLevel(index){
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})});
  // Wall-run panels mark special wall-jump sections along the zigzag route.
- (l.walls||[]).forEach(([platformIndex,side],i)=>{const base=l.platforms[platformIndex];if(!base)return;const [px,py,pz,w,,d]=base;const h=2.9,len=Math.min(2.6,d+.25),x=px+side*(w/2-.08),y=py+.06;const wallMat=mat(0x202b38,.78,.12);box(.22,h,len,wallMat,x,y+h/2,pz);box(.28,.12,len+.08,mat(l.accent,.42,.25),x,y+h-.04,pz);wallMeshes.push({x,y,z:pz,len,h})});
+ (l.walls||[]).forEach(([platformIndex],i)=>{const base=l.platforms[platformIndex],next=l.platforms[platformIndex+1];if(!base||!next)return;const [px,py,pz,w,,d]=base;const side=next[0]>=px?-1:1;const h=4.1,len=Math.max(3.4,d+.65),x=px+side*(w/2-.06),y=py+.06;const wallMat=mat(0x202b38,.78,.12);box(.3,h,len,wallMat,x,y+h/2,pz);box(.38,.16,len+.12,mat(l.accent,.42,.25),x,y+h-.05,pz);wallMeshes.push({x,y,z:pz,len,h,launchSide:-side})});
  l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
  const lavaRimMat=mat(0x3a1b22,.8,.05);
@@ -82,9 +82,17 @@ function loadLevel(index){
   const base=l.platforms[platformIndex];if(!base)return;
   const [px,py,pz]=base,x=px+ox,z=pz+oz,top=py+.105;
   box(w+.22,.12,d+.22,lavaRimMat,x,py+.085,z);
-  const surface=box(w,.07,d,lavaMat,x,top,z);
-  const core=box(w*.58,.025,d*.24,lavaCoreMat,x,top+.045,z);
-  lavaMeshes.push({x,z,w,d,top,surface,core,phase:i*1.7});
+  const surface=box(w,.045,d,lavaMat,x,top-.025,z);
+  const spikes=[];
+  const rows=3,cols=3;
+  for(let rz=0;rz<rows;rz++)for(let cx=0;cx<cols;cx++){
+   const height=.48+((cx+rz+i)%3)*.12;
+   const spike=new THREE.Mesh(new THREE.ConeGeometry(.22,height,6),lavaCoreMat);
+   spike.position.set(x-w*.34+cx*w*.34,top+height/2-.015,z-d*.32+rz*d*.32);
+   spike.rotation.y=(cx*1.7+rz*.8);
+   spike.castShadow=true;worldGroup.add(spike);spikes.push(spike);
+  }
+  lavaMeshes.push({x,z,w,d,top,surface,spikes,phase:i*1.7});
  })
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
  // Finish arch
@@ -136,12 +144,12 @@ function update(dt){
  const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
- let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.15&&Math.abs(p.z-wall.z)<wall.len/2+.45&&p.y>wall.y-.25&&p.y<wall.y+wall.h-.15){wallContact={side:p.x<wall.x?-1:1};break}}
- if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=9.4;p.vx=wallContact.side*7.5;p.vz=-5.8;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+450;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
+ let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
+ if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldY=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
- for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.45&&p.y>wall.y-.25&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.62){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.62;if(p.vx*side<0)p.vx=0;break}}
+ for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.72){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.72;if(p.vx*side<0)p.vx=0;break}}
  const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
  p.ridingPlatform=landedOn
@@ -158,7 +166,7 @@ function update(dt){
  robotParts.forEach(part=>{const swing=Math.sin(performance.now()/1000*10)*.55*run;part.mesh.rotation.x=part.type==='leg'?swing*part.side:-swing*part.side*.7})
  robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*10))*.035*run:0
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
- lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.core.material.emissiveIntensity=1.55*pulse;v.core.scale.x=.85+Math.sin(performance.now()/390+v.phase)*.12})
+ lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.spikes.forEach((spike,i)=>{spike.material.emissiveIntensity=1.55*pulse;spike.scale.y=1+Math.sin(performance.now()/310+v.phase+i*.7)*.08})})
  const focus=new THREE.Vector3(p.x*.45,p.y+1.1,p.z-4);const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));const target=focus.clone().add(offset);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(focus)
  if(now>=dashUntil&&(statusEl.textContent==='DASH BOOST!'||statusEl.textContent==='WALL JUMP!'))statusEl.textContent='RUN IN PROGRESS';const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
