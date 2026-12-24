@@ -27,7 +27,7 @@ const levels=[
  {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x19172b,accent:0xe8a65c,platforms:[[0,0,2,7,0,7],[2.7,1,-4,2.9,0,3],[-1.2,1.8,-9,2.7,0,3],[-3.1,2.6,-14,2.8,0,3],[.8,1.6,-19,2.7,0,3],[3.1,2.5,-24,2.7,0,3],[-.7,1.5,-29,3.1,0,3],[-3, .6,-34,2.7,0,3],[.8,1.5,-39,2.8,0,3],[3,2.4,-44,2.7,0,3],[-.8,1.4,-49,3,0,3],[-2.9,.5,-55,2.8,0,3],[.9,1.4,-61,3,0,3],[2.9,2.3,-67,2.8,0,3],[-.8,1.2,-73,3.1,0,3],[-2, .5,-78,3.2,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,walls:[[2,-1],[5,1],[8,-1],[12,1]],lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
  {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x172a29,accent:0x76c9a5,platforms:[[0,0,2,7,0,7],[-2.7,1,-4,2.9,0,3],[1.1,2,-9,2.7,0,3],[3.2,2.8,-14,2.8,0,3],[-.8,1.8,-19,2.7,0,3],[-3,2.7,-24,2.7,0,3],[.9,1.7,-29,2.8,0,3],[3.1,.7,-34,2.7,0,3],[-.8,1.7,-39,2.8,0,3],[-3,2.6,-44,2.7,0,3],[.9,1.6,-49,2.8,0,3],[3, .6,-55,2.8,0,3],[-.9,1.6,-61,2.8,0,3],[-3,2.5,-67,2.8,0,3],[.8,1.5,-73,3,0,3],[2.8,.5,-79,3.2,0,3.2],[-1,0,-85,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,walls:[[2,1],[5,-1],[8,1],[11,-1],[14,1]],lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
 ]
-let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],worldGroup
+let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],doorMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
@@ -96,7 +96,7 @@ function buildRobot(){
  const knot=box(.17,.13,.12,redMat,0,.77,.25,robot);knot.rotation.z=.2;
  scene.add(robot);
 }
-function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[]}
+function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[];doorMeshes=[]}
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
@@ -128,9 +128,26 @@ function loadLevel(index){
   lavaMeshes.push({x,z,w,d,top,surface,spikes,phase:i*1.7});
  })
  l.stars.forEach((s,i)=>{const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.32,0),mat(0xffdf70,.22,.6));gem.position.set(s[0],s[1],s[2]);gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:s[1]})})
- // Finish arch
- const edgeMat=mat(l.accent,.42,.28);
- const finishZ=-l.length;box(.25,3,.25,edgeMat,-3,1.2,finishZ);box(.25,3,.25,edgeMat,3,1.2,finishZ);box(6.2,.25,.3,edgeMat,0,2.65,finishZ)
+ // Traditional dojo entrance: two shoji-style wooden doors slide apart as the ninja approaches.
+ const finishZ=-l.length;
+ const cedarMat=mat(0x684126,.82,.04),cedarLight=mat(0x9a6840,.78,.03),paperMat=new THREE.MeshStandardMaterial({color:0xf0e4c8,roughness:1,metalness:0}),latticeMat=mat(0x543722,.9,.02),stoneMat=mat(0x343b3e,.95,.02);
+ box(6.8,.22,.75,stoneMat,0,.02,finishZ+.12);
+ box(.28,3.65,.34,cedarMat,-3.12,1.82,finishZ);
+ box(.28,3.65,.34,cedarMat,3.12,1.82,finishZ);
+ box(6.55,.28,.42,cedarMat,0,3.58,finishZ);
+ box(6.7,.12,.5,cedarLight,0,3.39,finishZ+.015);
+ for(const side of [-1,1]){
+  const door=new THREE.Group();door.position.set(side*1.5,.18,finishZ+.02);worldGroup.add(door);
+  box(2.94,3.18,.13,cedarMat,0,1.58,0,door);
+  box(2.72,2.94,.055,paperMat,0,1.58,.078,door);
+  for(let x=-1.12;x<=1.121;x+=.56)box(.055,2.88,.045,latticeMat,x,1.58,.12,door);
+  for(let y=.48;y<=2.681;y+=.55)box(2.68,.055,.045,latticeMat,0,y,.12,door);
+  box(2.98,.12,.16,cedarLight,0,.08,.015,door);
+  box(2.98,.12,.16,cedarLight,0,3.08,.015,door);
+  const handleX=side<0?1.22:-1.22;
+  box(.1,.28,.08,stoneMat,handleX,1.55,.17,door);
+  doorMeshes.push({mesh:door,side,closedX:side*1.5,openX:side*3.12});
+ }
  // Keep the checkpoint trigger, marker, and respawn point on the exact same solid platform.
  const checkpointPlatformData=l.platforms.reduce((best,p)=>!best||Math.abs(p[2]-l.checkpoint)<Math.abs(best[2]-l.checkpoint)?p:best,null);
  checkpointTargetX=checkpointPlatformData[0];
@@ -205,6 +222,10 @@ function update(dt){
  if(p.z<checkpointTargetZ&&checkpointZ===2){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointTargetY;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.ridingPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointZ)<.01&&Math.abs(q.x-checkpointX)<.01)||null;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
  for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
  if(p.z< -l.length){completeLevel()}
+ // Open the dojo shoji doors smoothly when the player reaches the final approach.
+ const doorApproach=THREE.MathUtils.clamp((l.length+p.z+9)/7,0,1);
+ const doorOpen=doorApproach*doorApproach*(3-2*doorApproach);
+ doorMeshes.forEach(door=>{const targetX=THREE.MathUtils.lerp(door.closedX,door.openX,doorOpen);door.mesh.position.x=THREE.MathUtils.damp(door.mesh.position.x,targetX,5.5,dt)});
  // Moving platforms were updated before player physics.
  robot.position.set(p.x,p.y,p.z);
  const run=started&&!finished?Math.min(1,Math.abs(p.vz)/5):0;
