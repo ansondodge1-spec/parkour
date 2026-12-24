@@ -23,10 +23,65 @@ app.innerHTML=`
 const $=id=>document.getElementById(id)
 const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),bestEl=$('best')
 const levels=[
- {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x101b2c,accent:0xf06459,platforms:[[0,0,2,7,0,7],[-2.5,.8,-4,3.1,0,3.2],[1.4,1.6,-9,2.8,0,3],[3.1,.8,-14,2.7,0,3],[-.8,1.7,-19,3,0,3],[-2.9,2.5,-24,2.8,0,3],[1.1,1.6,-29,2.7,0,3],[3.2,.7,-34,3.1,0,3],[-1.1,1.5,-39,2.7,0,3],[-3,2.4,-44,2.8,0,3],[.9,1.5,-49,3,0,3],[2.8,.6,-54,2.8,0,3],[-.8,1.4,-59,3,0,3],[0,.5,-64,3.5,0,3.5],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34,walls:[[2,1],[5,-1],[8,1],[11,-1]],lava:[[4,0,0,1.15,1.05],[9,0,0,1.05,1.05]]},
- {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x19172b,accent:0xe8a65c,platforms:[[0,0,2,7,0,7],[2.7,1,-4,2.9,0,3],[-1.2,1.8,-9,2.7,0,3],[-3.1,2.6,-14,2.8,0,3],[.8,1.6,-19,2.7,0,3],[3.1,2.5,-24,2.7,0,3],[-.7,1.5,-29,3.1,0,3],[-3, .6,-34,2.7,0,3],[.8,1.5,-39,2.8,0,3],[3,2.4,-44,2.7,0,3],[-.8,1.4,-49,3,0,3],[-2.9,.5,-55,2.8,0,3],[.9,1.4,-61,3,0,3],[2.9,2.3,-67,2.8,0,3],[-.8,1.2,-73,3.1,0,3],[-2, .5,-78,3.2,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,walls:[[2,-1],[5,1],[8,-1],[12,1]],lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
- {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x172a29,accent:0x76c9a5,platforms:[[0,0,2,7,0,7],[-2.7,1,-4,2.9,0,3],[1.1,2,-9,2.7,0,3],[3.2,2.8,-14,2.8,0,3],[-.8,1.8,-19,2.7,0,3],[-3,2.7,-24,2.7,0,3],[.9,1.7,-29,2.8,0,3],[3.1,.7,-34,2.7,0,3],[-.8,1.7,-39,2.8,0,3],[-3,2.6,-44,2.7,0,3],[.9,1.6,-49,2.8,0,3],[3, .6,-55,2.8,0,3],[-.9,1.6,-61,2.8,0,3],[-3,2.5,-67,2.8,0,3],[.8,1.5,-73,3,0,3],[2.8,.5,-79,3.2,0,3.2],[-1,0,-85,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,walls:[[2,1],[5,-1],[8,1],[11,-1],[14,1]],lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
+ {name:'Hidden Dojo',title:'Hidden<br><em>Dojo</em>',desc:'Begin your shinobi training across the quiet dojo rooftops.',length:72,theme:0x101b2c,accent:0xf06459,platforms:[[0,0,2,7,0,7],[-2.5,.8,-4,3.1,0,3.2],[1.4,1.6,-9,2.8,0,3],[3.1,.8,-14,2.7,0,3],[-.8,1.7,-19,3,0,3],[-2.9,2.5,-24,2.8,0,3],[1.1,1.6,-29,2.7,0,3],[3.2,.7,-34,3.1,0,3],[-1.1,1.5,-39,2.7,0,3],[-3,2.4,-44,2.8,0,3],[.9,1.5,-49,3,0,3],[2.8,.6,-54,2.8,0,3],[-.8,1.4,-59,3,0,3],[0,.5,-64,3.5,0,3.5],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34,walls:[[2,1],[5,-1],[8,1],[11,-1]],lava:[[4,0,0,1.15,1.05],[9,0,0,1.05,1.05]]},
+ {name:'Crimson Rooftops',title:'Crimson<br><em>Rooftops</em>',desc:'Cross lantern-lit rooftops and master your first wall jumps.',length:86,theme:0x19172b,accent:0xe8a65c,platforms:[[0,0,2,7,0,7],[2.7,1,-4,2.9,0,3],[-1.2,1.8,-9,2.7,0,3],[-3.1,2.6,-14,2.8,0,3],[.8,1.6,-19,2.7,0,3],[3.1,2.5,-24,2.7,0,3],[-.7,1.5,-29,3.1,0,3],[-3, .6,-34,2.7,0,3],[.8,1.5,-39,2.8,0,3],[3,2.4,-44,2.7,0,3],[-.8,1.4,-49,3,0,3],[-2.9,.5,-55,2.8,0,3],[.9,1.4,-61,3,0,3],[2.9,2.3,-67,2.8,0,3],[-.8,1.2,-73,3.1,0,3],[-2, .5,-78,3.2,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,walls:[[2,-1],[5,1],[8,-1],[12,1]],lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
+ {name:'Moonlit Pagoda',title:'Moonlit<br><em>Pagoda</em>',desc:'Climb the moonlit pagoda through a tougher route of shifting heights.',length:94,theme:0x172a29,accent:0x76c9a5,platforms:[[0,0,2,7,0,7],[-2.7,1,-4,2.9,0,3],[1.1,2,-9,2.7,0,3],[3.2,2.8,-14,2.8,0,3],[-.8,1.8,-19,2.7,0,3],[-3,2.7,-24,2.7,0,3],[.9,1.7,-29,2.8,0,3],[3.1,.7,-34,2.7,0,3],[-.8,1.7,-39,2.8,0,3],[-3,2.6,-44,2.7,0,3],[.9,1.6,-49,2.8,0,3],[3, .6,-55,2.8,0,3],[-.9,1.6,-61,2.8,0,3],[-3,2.5,-67,2.8,0,3],[.8,1.5,-73,3,0,3],[2.8,.5,-79,3.2,0,3.2],[-1,0,-85,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,walls:[[2,1],[5,-1],[8,1],[11,-1],[14,1]],lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
 ]
+// Extend the tour to 25 named courses. Later courses steadily add route length,
+// tighter platforms, more wall-run sections and more spike hazards.
+const courseNames=["Hidden Dojo","Crimson Rooftops","Moonlit Pagoda","Bamboo Crossing","Shadow Courtyard","Lantern Ridge","Jade Temple Run","Shogun's Stairway","Silent Storm","Foxfire Path","Ronin's Ascent","Koi Pond Gauntlet","Scarlet Torii Trail","Thunder Monastery","Nightfall Narrows","Dragon's Spine","Ghost Lantern Run","Oni Fortress","Thousand-Step Trial","Celestial Dojo","Blackwind Summit","Crimson Dragon Gate","Shattered Pagoda","Shogun's Last Test","Master Shinobi"];
+const courseDescriptions=["Leap across bamboo bridges and keep your footing.","Thread the narrow rooftops beneath the red lanterns.","Climb higher through the pagoda's twisting outer walkways.","Master tight landings across the bamboo canopy.","Cross the courtyard with longer gaps and rising platforms.","Follow the lantern ridge through sharp turns.","Scale the jade temple using precise jumps and wall runs.","Climb the shogun's stairway without losing momentum.","Keep your balance through the storm-swept route.","Navigate the foxfire trail and its dangerous spike patches.","Push higher along the ronin's exposed mountain path.","Make careful jumps around the koi pond hazards.","Follow the scarlet torii gates across narrow platforms.","Conquer the thunder monastery's steep, twisting course.","Stay focused through the tight nightfall passages.","Traverse the dragon's spine with demanding elevation changes.","Find your way between ghost lanterns and spike traps.","Break through the oni fortress's toughest parkour route.","Survive the thousand-step trial of precision jumps.","Reach the celestial dojo above the clouds.","Climb the blackwind summit across tiny platforms.","Cross the crimson dragon gate's punishing route.","Navigate the shattered pagoda's broken pathways.","Face the shogun's final and most demanding test.","Complete the master shinobi course and earn your title."];
+const clampCourse=(v,min,max)=>Math.max(min,Math.min(max,v));
+for(let offset=0;offset<22;offset++){
+ const courseNumber=offset+4;
+ const difficulty=offset/21;
+ const segmentCount=11+Math.floor(offset*.48);
+ const spacing=4.65+Math.min(.28,difficulty*.28);
+ const platformWidth=2.85-difficulty*.62;
+ const platforms=[[0,0,2,7,0,7]];
+ let previousX=0,previousY=.55;
+ for(let i=1;i<segmentCount-1;i++){
+  const desired=Math.sin(i*1.17+offset*.53)*2.55+Math.sin(i*.41+offset*.8)*.35;
+  const x=clampCourse(previousX+clampCourse(desired-previousX,-2.05,2.05),-3.25,3.25);
+  const y=clampCourse(1.05+Math.sin(i*1.31+offset*.37)*(.28+difficulty*.62),.35,2.55);
+  const width=clampCourse(platformWidth+Math.sin(i*1.7+offset)*.18,2.15,2.9);
+  platforms.push([x,y,-i*spacing,width,0,2.75]);
+  previousX=x;previousY=y;
+ }
+ const finalZ=-(segmentCount-1)*spacing+1;
+ platforms.push([previousX*.45,.35,finalZ,7.2,0,6.5]);
+ const length=Math.abs(finalZ)+4;
+ const walls=[];
+ const wallStep=Math.max(2,4-Math.floor(offset/8));
+ for(let i=2;i<segmentCount-2;i+=wallStep)walls.push([i,0]);
+ const lava=[];
+ const hazardEvery=Math.max(5,8-Math.floor(offset/7));
+ for(let i=3+Math.floor(offset/5);i<segmentCount-2;i+=hazardEvery){
+  const p=platforms[i];
+  lava.push([i,0,0,Math.min(1.15,p[3]*.48),.92]);
+ }
+ const stars=[];
+ for(let j=0;j<5;j++){
+  const i=Math.min(segmentCount-2,1+Math.floor((j+1)*(segmentCount-2)/6));
+  const p=platforms[i];stars.push([p[0],p[1]+1.25,p[2]]);
+ }
+ const moving=[];
+ const movingCount=offset<4?0:Math.min(3,1+Math.floor((offset-4)/7));
+ for(let j=0;j<movingCount;j++){
+  const i=3+j*Math.max(2,Math.floor((segmentCount-5)/Math.max(1,movingCount)));
+  const a=platforms[Math.min(i,platforms.length-2)],b=platforms[Math.min(i+1,platforms.length-1)];
+  moving.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+.25,z:(a[2]+b[2])/2,range:.75+difficulty*.55,speed:1.15+j*.16});
+ }
+ const titleParts=courseNames[courseNumber-1].split(' ');
+ const splitAt=Math.max(1,Math.ceil(titleParts.length/2));
+ const title=titleParts.slice(0,splitAt).join(' ')+'<br><em>'+titleParts.slice(splitAt).join(' ')+'</em>';
+ levels.push({
+  name:courseNames[courseNumber-1],title,desc:courseDescriptions[courseNumber-1],
+  length,theme:0x171b27,accent:offset%2?0xc84a4a:0xd6a85d,
+  platforms,moving,stars,checkpoint:platforms[Math.floor((segmentCount-1)*.55)][2],
+  walls,lava
+ });
+}
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],doorMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
