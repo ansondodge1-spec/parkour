@@ -336,7 +336,8 @@ function loadLevel(index){
  (l.obstacles||[]).forEach((obstacle,i)=>{
   const p=l.platforms[obstacle.platform];if(!p)return;
   const [x,y,z,w]=p,top=y+.06;
-  const postMat=mat(0x49301d,.82,.08),accentMat=mat(0xe5a64e,.58,.12);
+  const postMat=mat(0x30251f,.88,.12),accentMat=mat(0xb52d3a,.62,.18);
+  const cedarMat=mat(0x68402b,.9,.04),goldMat=mat(0xd7a94e,.55,.42),paperMat=mat(0xe7d8b8,.92,.02);
   const group=new THREE.Group();group.position.set(x,top,z);worldGroup.add(group);
   if(obstacle.type==='hurdle'){
    // A low timber hurdle that must be cleared with a jump.
@@ -347,15 +348,29 @@ function loadLevel(index){
   }else if(obstacle.type==='sweeper'||obstacle.type==='spinner'){
    // Sweepers stay compact; spinner platforms get a broad, high-impact rotating cross.
    const raised=obstacle.type==='spinner',barHeight=raised?1.65:.78;
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,barHeight,10),postMat);post.position.y=barHeight/2;group.add(post);
-   const hub=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),accentMat);hub.position.y=barHeight;group.add(hub);
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,barHeight,10),cedarMat);post.position.y=barHeight/2;group.add(post);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,8),goldMat);hub.position.y=barHeight;group.add(hub);
+   const hubTop=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.16,8),accentMat);hubTop.position.y=barHeight+.16;group.add(hubTop);
    const arm=new THREE.Group();arm.position.y=barHeight;group.add(arm);
    const spinWidth=raised?Math.min(8.6,w*.88):Math.min(2.35,w*.86);
-   box(spinWidth,.22,.34,accentMat,0,0,0,arm);
-   if(raised){const cross=box(.34,.22,spinWidth,accentMat,0,.015,0,arm);cross.material=accentMat}
-   const capMat=mat(0x9e3438,.65,.08);
-   for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(raised?.24:.14,10,8),capMat);cap.position.x=side*spinWidth*.48;arm.add(cap)}
-   obstacleMeshes.push({type:obstacle.type,mesh:group,arm,x,y:top,z,width:spinWidth,height:barHeight,phase:i*.9});
+   // Rotating cedar training beams with red lacquer panels and gold dojo bindings.
+   box(spinWidth,.24,.38,cedarMat,0,0,0,arm);
+   box(spinWidth*.72,.255,.245,accentMat,0,.015,0,arm);
+   for(const side of [-1,1]){
+    box(.16,.29,.44,goldMat,side*spinWidth*.32,.018,0,arm);
+    box(.38,.3,.52,cedarMat,side*(spinWidth/2-.12),.02,0,arm);
+    box(.19,.31,.3,paperMat,side*(spinWidth/2-.12),.025,0,arm);
+   }
+   if(raised){
+    box(.38,.24,spinWidth,cedarMat,0,.01,0,arm);
+    box(.245,.255,spinWidth*.72,accentMat,0,.025,0,arm);
+    for(const side of [-1,1])box(.44,.3,.16,goldMat,0,.03,side*spinWidth*.32,arm);
+   }
+   const capMat=mat(0x8d2634,.62,.16);
+   for(const side of [-1,1]){
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.52),capMat);cap.position.set(side*(spinWidth/2-.1),.025,0);arm.add(cap);
+   }
+   obstacleMeshes.push({type:obstacle.type,mesh:group,arm,x,y:top,z,width:spinWidth,depth:.38,height:barHeight,phase:i*.9});
   }else{
    // Staggered training posts force a quick left-right weave.
    const postMat2=mat(0x7b4930,.82,.05);
@@ -529,14 +544,17 @@ function update(dt){
   if(now<obstacleLaunchReadyAt)continue;
   let hit=false,launchX=0,launchZ=0;
   if(obstacle.type==='spinner'){
-   if(p.y>obstacle.y+obstacle.height+1.1||p.y+1.75<obstacle.y+obstacle.height-.5)continue;
+   const armY=obstacle.y+obstacle.height;
+   // Only collide while the ninja's body overlaps the beam's actual height.
+   if(p.y>armY+1.05||p.y+1.75<armY-.2)continue;
    const angle=obstacle.arm.rotation.y;
    const along=dx*Math.cos(angle)+dz*Math.sin(angle);
    const across=-dx*Math.sin(angle)+dz*Math.cos(angle);
    const crossAlong=dx*Math.cos(angle+Math.PI/2)+dz*Math.sin(angle+Math.PI/2);
    const crossAcross=-dx*Math.sin(angle+Math.PI/2)+dz*Math.cos(angle+Math.PI/2);
-   const hitMain=Math.abs(along)<obstacle.width/2+.48&&Math.abs(across)<.58;
-   const hitCross=Math.abs(crossAlong)<obstacle.width/2+.48&&Math.abs(crossAcross)<.58;
+   const playerRadius=.43,halfBeam=obstacle.depth/2;
+   const hitMain=Math.abs(along)<obstacle.width/2+playerRadius&&Math.abs(across)<halfBeam+playerRadius;
+   const hitCross=Math.abs(crossAlong)<obstacle.width/2+playerRadius&&Math.abs(crossAcross)<halfBeam+playerRadius;
    hit=hitMain||hitCross;
    if(hit){
     // Preserve the spinner's tangential launch direction.
