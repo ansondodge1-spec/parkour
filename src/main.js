@@ -4,17 +4,17 @@ import * as THREE from 'three'
 const app=document.querySelector('#app')
 app.innerHTML=`
 <main class="shell">
- <header class="topbar"><a class="brand" href="#"><span class="brand-icon">R</span><span>ROBO<span class="accent">RUN</span><small>3D PARKOUR LEAGUE</small></span></a><div class="top-stats"><span>SEASON 02</span><span class="live-dot">● LIVE COURSE</span></div></header>
+ <header class="topbar"><a class="brand" href="#"><span class="brand-icon">忍</span><span>NINJA<span class="accent">RUN</span><small>SHINOBI PARKOUR LEAGUE</small></span></a><div class="top-stats"><span>SEASON 02</span><span class="live-dot">● LIVE COURSE</span></div></header>
  <section class="game-layout">
-  <aside class="side-panel"><p class="eyebrow">ROBOT PARKOUR TOUR</p><h1 id="level-title">Skyline<br><em>Sprint</em></h1><p class="intro" id="level-desc">Run, leap and balance your way across the rooftops.</p>
+  <aside class="side-panel"><p class="eyebrow">NINJA PARKOUR TOUR</p><h1 id="level-title">Skyline<br><em>Sprint</em></h1><p class="intro" id="level-desc">Run, leap and balance your way across the rooftops.</p>
    <div class="stat-grid"><div><small>TIME</small><strong id="timer">00:00.0</strong></div><div><small>STARS</small><strong id="stars">0 / 5</strong></div></div>
    <div class="progress-wrap"><div class="progress-label"><span>COURSE PROGRESS</span><b id="progress">0%</b></div><div class="progress"><i id="progress-bar"></i></div></div>
-   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
+   <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump / wall jump near a wall</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
   <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
    <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="forward" aria-label="Move forward">▲</button><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="back" aria-label="Move backwards">▼</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
-    <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">ROBOT PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Three dimensions. Bigger jumps. Bigger bragging rights.</p><button id="start">START RUN <span>→</span></button></div></div>
+    <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">SHINOBI PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Master the rooftops. Chain wall jumps. Become a shadow legend.</p><button id="start">START RUN <span>→</span></button></div></div>
     <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
    </div><div class="stage-foot"><span>TIP: DRAG TO LOOK AROUND • TIME YOUR JUMPS</span><span>BEST <b id="best">—</b></span></div>
   </section>
@@ -23,17 +23,17 @@ app.innerHTML=`
 const $=id=>document.getElementById(id)
 const host=$('game-host'),timerEl=$('timer'),starsEl=$('stars'),progressEl=$('progress'),progressBar=$('progress-bar'),statusEl=$('status'),overlay=$('start-overlay'),finishOverlay=$('finish-overlay'),bestEl=$('best')
 const levels=[
- {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x172d49,accent:0x52e2cf,platforms:[[-2,0,2,7,0,7],[-3.1,0,-5,2.5,0,2.8],[.2,1,-10,2.3,0,2.6],[3,1,-15,2.5,0,2.8],[1,0,-20,3.6,0,2.8],[-2.4,1,-25,2.4,0,2.7],[-3,1,-30,2.2,0,2.6],[.8,0,-35,3.1,0,2.8],[3,1,-40,2.3,0,2.6],[.8,0,-45,3.5,0,3],[-2.7,1,-50,2.5,0,2.8],[-2,0,-56,3.2,0,3.2],[.8,0,-62,3.4,0,3.2],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34,lava:[[4,0,0,1.15,1.05],[9,0,0,1.05,1.05]]},
- {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x171a3c,accent:0xb58aff,platforms:[[0,0,2,7,0,7],[2.8,1,-5,2.4,0,2.6],[-1.5,1,-10,2.3,0,2.6],[-3,2,-15,2.5,0,2.7],[1.2,1,-20,2.2,0,2.5],[3,2,-25,2.4,0,2.7],[.1,1,-30,3.2,0,2.8],[-2.8,1,-35,2.2,0,2.5],[-.8,2,-40,2.5,0,2.7],[2.8,1,-45,2.4,0,2.7],[2,0,-51,3.1,0,3],[-1.8,1,-57,2.5,0,2.8],[.8,1,-63,3.1,0,3],[2.8,1,-69,2.6,0,2.8],[-.5,0,-75,3.3,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
- {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x24415a,accent:0xffca70,platforms:[[0,0,2,7,0,7],[-2.8,1,-5,2.4,0,2.6],[.8,2,-10,2.2,0,2.5],[3,2,-15,2.4,0,2.6],[1,1,-21,2.5,0,2.7],[-2.5,2,-27,2.3,0,2.6],[-3,2,-33,2.2,0,2.5],[.5,1,-39,2.6,0,2.7],[3,2,-45,2.3,0,2.5],[.8,2,-51,2.5,0,2.7],[-2.8,1,-57,2.3,0,2.6],[-.8,2,-63,2.7,0,2.8],[2.8,1,-69,2.5,0,2.7],[1,1,-75,3.2,0,3],[-2,1,-81,3.1,0,3],[-1,0,-87,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
+ {name:'Skyline Sprint',title:'Skyline<br><em>Sprint</em>',desc:'Leap between glowing rooftops above the city.',length:72,theme:0x101b2c,accent:0xf06459,platforms:[[-2,0,2,7,0,7],[-3.1,0,-5,2.5,0,2.8],[.2,1,-10,2.3,0,2.6],[3,1,-15,2.5,0,2.8],[1,0,-20,3.6,0,2.8],[-2.4,1,-25,2.4,0,2.7],[-3,1,-30,2.2,0,2.6],[.8,0,-35,3.1,0,2.8],[3,1,-40,2.3,0,2.6],[.8,0,-45,3.5,0,3],[-2.7,1,-50,2.5,0,2.8],[-2,0,-56,3.2,0,3.2],[.8,0,-62,3.4,0,3.2],[0,0,-68,8,0,7]],moving:[{x:1.5,y:.6,z:-12.5,range:1.7,speed:1.3}],stars:[[-2,1.4,-4],[.2,2.2,-10],[2.3,2.1,-16],[-1.7,2.1,-26],[1,2.2,-44]],checkpoint:-34,walls:[[2,1],[5,-1],[8,1],[11,-1]],lava:[[4,0,0,1.15,1.05],[9,0,0,1.05,1.05]]},
+ {name:'Neon Heights',title:'Neon<br><em>Heights</em>',desc:'A glowing night course with shifting stepping stones.',length:86,theme:0x19172b,accent:0xe8a65c,platforms:[[0,0,2,7,0,7],[2.8,1,-5,2.4,0,2.6],[-1.5,1,-10,2.3,0,2.6],[-3,2,-15,2.5,0,2.7],[1.2,1,-20,2.2,0,2.5],[3,2,-25,2.4,0,2.7],[.1,1,-30,3.2,0,2.8],[-2.8,1,-35,2.2,0,2.5],[-.8,2,-40,2.5,0,2.7],[2.8,1,-45,2.4,0,2.7],[2,0,-51,3.1,0,3],[-1.8,1,-57,2.5,0,2.8],[.8,1,-63,3.1,0,3],[2.8,1,-69,2.6,0,2.8],[-.5,0,-75,3.3,0,3.2],[0,0,-82,8,0,7]],moving:[{x:-.5,y:1,z:-12.5,range:2.1,speed:1.6},{x:1,y:1.4,z:-48,range:1.4,speed:1.1}],stars:[[2,2.1,-5],[-1,2.1,-10],[-2,3.1,-16],[2.5,3.1,-26],[-1,3,-40]],checkpoint:-37,walls:[[2,-1],[5,1],[8,-1],[12,1]],lava:[[5,0,0,1.1,1.05],[10,0,0,1.15,1.05]]},
+ {name:'Cloud Circuit',title:'Cloud<br><em>Circuit</em>',desc:'The final test: high platforms, wide gaps and moving clouds.',length:94,theme:0x172a29,accent:0x76c9a5,platforms:[[0,0,2,7,0,7],[-2.8,1,-5,2.4,0,2.6],[.8,2,-10,2.2,0,2.5],[3,2,-15,2.4,0,2.6],[1,1,-21,2.5,0,2.7],[-2.5,2,-27,2.3,0,2.6],[-3,2,-33,2.2,0,2.5],[.5,1,-39,2.6,0,2.7],[3,2,-45,2.3,0,2.5],[.8,2,-51,2.5,0,2.7],[-2.8,1,-57,2.3,0,2.6],[-.8,2,-63,2.7,0,2.8],[2.8,1,-69,2.5,0,2.7],[1,1,-75,3.2,0,3],[-2,1,-81,3.1,0,3],[-1,0,-87,3.5,0,3.5],[0,0,-90,9,0,8]],moving:[{x:1,y:1.4,z:-18,range:1.8,speed:1.4},{x:-1,y:1.6,z:-48,range:2,speed:1.5},{x:0,y:1.5,z:-66,range:1.7,speed:1.2}],stars:[[-2,2,-5],[0,3,-10],[2,3,-15],[-2.5,3,-33],[1,3,-51]],checkpoint:-42,walls:[[2,1],[5,-1],[8,1],[11,-1],[14,1]],lava:[[6,0,0,1.1,1.05],[10,0,0,1.1,1.05]]}
 ]
-let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],worldGroup
+let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
 const cameraOffset=new THREE.Vector3(0,4.4,8.5)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
 bestEl.textContent=best?formatTime(best):'—'
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
@@ -47,20 +47,23 @@ function init(){
  clock=new THREE.Clock();buildRobot();loadLevel(0);resize();window.addEventListener('resize',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(host);animate()
 }
 function buildRobot(){
- robot=new THREE.Group();const bodyMat=mat(0x26bfae,.32,.45),lightMat=mat(0xe1fff8,.3,.25),darkMat=mat(0x183149,.45,.35),goldMat=mat(0xffd16d,.3,.45)
- const body=box(.78,.72,.52,bodyMat,0,0,0,robot);body.position.y=.92
- const head=box(.66,.5,.56,lightMat,0,1.55,0,robot);head.position.y=1.58
- const visor=box(.48,.16,.045,darkMat,0,1.62,-.29,robot);visor.position.set(0,1.62,-.292)
- for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),goldMat);eye.position.set(x,1.63,-.326);robot.add(eye)}
- const limbMat=mat(0x78a9b5,.45,.35)
+ // A masked shinobi replaces the old boxy robot avatar.
+ robot=new THREE.Group();const suitMat=mat(0x17202b,.82,.08),armorMat=mat(0x293543,.68,.12),maskMat=mat(0x0b111b,.9,.02),redMat=mat(0xc94343,.55,.08),eyeMat=mat(0xffd7a0,.32,.15)
+ const torso=box(.72,.78,.42,suitMat,0,.98,0,robot);torso.position.y=.98
+ const chest=box(.76,.18,.46,armorMat,0,1.15,-.015,robot);chest.position.y=1.15
+ const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,20,16),suitMat);hood.scale.set(1,1.12,.92);hood.position.set(0,1.68,0);robot.add(hood)
+ const face=box(.48,.23,.055,maskMat,0,1.56,-.335,robot)
+ for(const x of [-.135,.135]){const eye=box(.095,.045,.035,eyeMat,x,1.67,-.369,robot);eye.rotation.z=x<0?-.08:.08}
+ box(.78,.11,.09,redMat,0,1.88,-.02,robot)
+ const scarf=box(.14,.1,.65,redMat,.31,1.82,.34,robot);scarf.rotation.x=-.18;scarf.rotation.z=-.16
+ const limbMat=mat(0x222d39,.8,.06),wrapMat=mat(0x9d3b3b,.72,.04)
  for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.22,.55,0);robot.add(leg);box(.22,.58,.24,limbMat,0,-.2,0,leg);box(.27,.12,.36,darkMat,0,-.49,-.06,leg);robotParts.push({mesh:leg,type:'leg',side})
-  const arm=new THREE.Group();arm.position.set(side*.48,1.1,0);robot.add(arm);box(.18,.55,.2,limbMat,0,-.18,0,arm);box(.22,.2,.22,bodyMat,0,-.45,0,arm);robotParts.push({mesh:arm,type:'arm',side})
+  const leg=new THREE.Group();leg.position.set(side*.22,.55,0);robot.add(leg);box(.22,.58,.24,limbMat,0,-.2,0,leg);box(.28,.13,.38,maskMat,0,-.49,-.07,leg);box(.23,.09,.25,wrapMat,0,-.28,-.01,leg);robotParts.push({mesh:leg,type:'leg',side})
+  const arm=new THREE.Group();arm.position.set(side*.46,1.18,0);robot.add(arm);box(.2,.52,.22,limbMat,0,-.18,0,arm);box(.24,.2,.25,maskMat,0,-.45,-.015,arm);box(.21,.12,.23,wrapMat,0,-.3,-.015,arm);robotParts.push({mesh:arm,type:'arm',side})
  }
- box(.18,.12,.1,goldMat,0,1.92,0,robot)
  scene.add(robot)
 }
-function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[]}
+function clearWorld(){if(worldGroup){scene.remove(worldGroup);worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}worldGroup=new THREE.Group();scene.add(worldGroup);platformMeshes=[];movingMeshes=[];starMeshes=[];lavaMeshes=[];wallMeshes=[]}
 function loadLevel(index){
  levelIndex=index;const l=levels[index];clearWorld();scene.background=new THREE.Color(l.theme);renderer.setClearColor(l.theme,1);scene.fog.color.setHex(l.theme)
  $('level-title').innerHTML=l.title;$('level-desc').textContent=l.desc;$('course-name').textContent=l.name.toUpperCase()
@@ -68,7 +71,7 @@ function loadLevel(index){
  // soft horizon floor
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,160),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-2,-35);floor.receiveShadow=true;worldGroup.add(floor)
  l.platforms.forEach((p,i)=>{const [x,y,z,w,_,d]=p;const group=new THREE.Group();group.position.set(x,y,z);worldGroup.add(group);box(w,.45,d,platformMat,0,-.22,0,group);box(w,.09,d,edgeMat,0,.015,0,group);for(let xx=-w/2+.3;xx<w/2;xx+=.8)box(.035,.02,d-.25,mat(0xffffff,.8),xx,.07,0,group);platformMeshes.push({mesh:group,x,y,z,w,d,moving:false,baseX:x})})
- l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
+ // Wall-run panels mark special wall-jump sections along the zigzag route.\n (l.walls||[]).forEach(([platformIndex,side],i)=>{const base=l.platforms[platformIndex];if(!base)return;const [px,py,pz,w,,d]=base;const h=2.9,len=Math.min(2.6,d+.25),x=px+side*(w/2-.08),y=py+.06;const wallMat=mat(0x202b38,.78,.12);box(.22,h,len,wallMat,x,y+h/2,pz);box(.28,.12,len+.08,mat(l.accent,.42,.25),x,y+h-.04,pz);wallMeshes.push({x,y,z:pz,len,h})});\n l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x273d57),0,-.2,0,group);box(3,.1,3,edgeMat,0,.03,0,group);movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
  // Glowing lava patches sit on solid platforms and send the robot back to its checkpoint.
  const lavaRimMat=mat(0x3a1b22,.8,.05);
  const lavaMat=new THREE.MeshStandardMaterial({color:0xff5a12,emissive:0xff2b00,emissiveIntensity:1.35,roughness:.38,metalness:.05});
@@ -106,7 +109,7 @@ function begin(){
   if(!renderer||!scene||!camera)throw new Error('The 3D course did not finish initializing. Refresh the page and try again.');
   resize();
   renderer.render(scene,camera);
-  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;startTime=performance.now();
+  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;wallJumpReadyAt=0;startTime=performance.now();
   overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';
   requestAnimationFrame(()=>{try{resize();renderer.render(scene,camera)}catch(error){showFatalError(error);started=false}});
  }catch(error){started=false;showFatalError(error)}
@@ -122,7 +125,7 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrow
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()===' '&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const activePointers=new Set();const down=e=>{e.preventDefault();if(activePointers.has(e.pointerId))return;activePointers.add(e.pointerId);try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{if(!activePointers.has(e.pointerId))return;e.preventDefault();activePointers.delete(e.pointerId);if(activePointers.size===0){btn.classList.remove('pressed');if(c!=='jump'&&c!=='dash')touch[c]=false}};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){/* Commentary is disabled. */}
-function respawn(){player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
+function respawn(){wallJumpReadyAt=0;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
 function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
@@ -131,9 +134,12 @@ function update(dt){
  const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;const targetVz=now<dashUntil?-11.5:forward?-5.1:reverse?3.6:0;p.vz=THREE.MathUtils.damp(p.vz,targetVz,forward||reverse?8:10,dt)
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
- if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
+ let wallContact=null;if(!p.onGround){for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<.78&&Math.abs(p.z-wall.z)<wall.len/2+.35&&p.y>wall.y-.2&&p.y<wall.y+wall.h-.15){wallContact={side:p.x<wall.x?-1:1};break}}}
+ if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=8.6;p.vx=wallContact.side*6.6;p.vz=-4.4;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+220;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldY=p.y;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-4.3,4.3)
+ // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
+ for(const wall of wallMeshes){if(Math.abs(p.z-wall.z)<wall.len/2+.35&&p.y>wall.y-.2&&p.y<wall.y+wall.h-.15&&Math.abs(p.x-wall.x)<.55){const side=p.x<wall.x?-1:1;p.x=wall.x+side*.55;if(p.vx*side<0)p.vx=0;break}}
  const all=[...platformMeshes,...movingMeshes];p.onGround=false;let landedOn=null
  for(const plat of all){const m=plat.mesh,top=m.position.y+.06;if(Math.abs(p.x-m.position.x)<plat.w/2+.28&&Math.abs(p.z-m.position.z)<plat.d/2+.28&&oldY>=top-.1&&p.y<=top&&p.vy<=0){p.y=top;p.vy=0;p.onGround=true;landedOn=plat}}
  p.ridingPlatform=landedOn
@@ -152,7 +158,7 @@ function update(dt){
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
  lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.core.material.emissiveIntensity=1.55*pulse;v.core.scale.x=.85+Math.sin(performance.now()/390+v.phase)*.12})
  const focus=new THREE.Vector3(p.x*.45,p.y+1.1,p.z-4);const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));const target=focus.clone().add(offset);camera.position.lerp(target,1-Math.exp(-4*dt));camera.lookAt(focus)
- if(now>=dashUntil&&statusEl.textContent==='DASH BOOST!')statusEl.textContent='RUN IN PROGRESS';const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
+ if(now>=dashUntil&&(statusEl.textContent==='DASH BOOST!'||statusEl.textContent==='WALL JUMP!'))statusEl.textContent='RUN IN PROGRESS';const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
 function completeLevel(){finished=true;statusEl.textContent='COURSE COMPLETE';if(!best||elapsed<best){best=elapsed;safeStorageSet('roborun-3d-best',String(best));bestEl.textContent=formatTime(best)}$('finish-label').textContent=levelIndex===levels.length-1?'TOUR COMPLETE':'COURSE COMPLETE';$('finish-stats').textContent='TIME '+formatTime(elapsed)+' • '+collected.size+'/5 ENERGY STARS'+(best&&elapsed===best?' • NEW BEST!':'');$('next-level').textContent=levelIndex===levels.length-1?'PLAY TOUR AGAIN ↻':'NEXT COURSE →';finishOverlay.classList.remove('hidden');say(levelIndex===levels.length-1?'Pip: “Three courses cleared! I am officially impressed and slightly dizzy.”':'Bolt: “Finish gate! Another course conquered. Pip, take notes.”')}
 function showFatalError(error){
