@@ -88,6 +88,20 @@ for(let offset=0;offset<22;offset++){
   walls,lava
  });
 }
+// Vary platform sizes across every course: occasional tiny precision pads and broad recovery platforms.
+for(const level of levels){
+ for(let i=2;i<level.platforms.length-2;i++){
+  const p=level.platforms[i];
+  if(Math.abs(p[2]-level.checkpoint)<2.5)continue;
+  if(i%7===3){
+   p[3]=1.35+((i+level.platforms.length)%3)*.15;
+   p[5]=1.65;
+  }else if(i%7===6){
+   p[3]=4.25+((i+level.platforms.length)%3)*.45;
+   p[5]=3.8;
+  }
+ }
+}
 // Add a varied sequence of classic obby obstacles throughout all 25 courses.
 for(const level of levels){
  level.obstacles=[];
