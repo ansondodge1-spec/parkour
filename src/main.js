@@ -379,8 +379,19 @@ function loadLevel(index){
   if(!target)return;
   usedStarPlatforms.add(target.index);
   const platform=target.platform;
-  const starX=THREE.MathUtils.clamp(s[0],platform.x-platform.w/2+.58,platform.x+platform.w/2-.58);
-  const starZ=THREE.MathUtils.clamp(s[2],platform.z-platform.d/2+.58,platform.z+platform.d/2-.58);
+  let starX=THREE.MathUtils.clamp(s[0],platform.x-platform.w/2+.58,platform.x+platform.w/2-.58);
+  let starZ=THREE.MathUtils.clamp(s[2],platform.z-platform.d/2+.58,platform.z+platform.d/2-.58);
+  // Every other star is an optional detour near the outer corner of its platform.
+  // Keep it safely on the grass, but away from the usual straight-through route.
+  if(i%2===1){
+   const next=platformMeshes[target.index+1];
+   const previous=platformMeshes[target.index-1];
+   const routeDirection=next?Math.sign(next.x-platform.x):(previous?Math.sign(platform.x-previous.x):1);
+   const side=routeDirection===0?1:-routeDirection;
+   starX=platform.x+side*Math.max(0,platform.w/2-.9);
+   const zSide=i%4===1?1:-1;
+   starZ=platform.z+zSide*Math.max(0,platform.d/2-.85);
+  }
   const starY=platform.mesh.position.y+.06+1.02;
   const gem=new THREE.Mesh(starGeo,tokenMat);gem.position.set(starX,starY,starZ);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:starY});
  });
