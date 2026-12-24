@@ -101,6 +101,30 @@ for(let offset=0;offset<22;offset++){
   walls,lava
  });
 }
+// Force every course into a clear side-to-side switchback instead of a straight corridor.
+for(const level of levels){
+ const routePads=level.platforms;
+ for(let i=1;i<routePads.length-1;i++){
+  // Alternate between the left and right lanes with intermediate center turns.
+  const lane=[4.2,0,-4.2,0][(i-1)%4];
+  routePads[i][0]=lane;
+ }
+ // Keep the finish centered, so every course returns from its final side route.
+ if(routePads.length>1)routePads[routePads.length-1][0]=0;
+ // Re-center moving platforms between the newly positioned fixed pads.
+ for(const moving of level.moving){
+  let pair=null;
+  for(let i=0;i<routePads.length-1;i++){
+   const a=routePads[i],b=routePads[i+1];
+   if(moving.z<=a[2]&&moving.z>=b[2]){pair=[a,b];break}
+  }
+  if(pair){
+   const [a,b]=pair;
+   const t=(a[2]-moving.z)/(a[2]-b[2]||1);
+   moving.x=a[0]+(b[0]-a[0])*t;
+  }
+ }
+}
 // Vary platform sizes across every course: occasional tiny precision pads and broad recovery platforms.
 for(const level of levels){
  for(let i=2;i<level.platforms.length-2;i++){
