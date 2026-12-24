@@ -229,7 +229,7 @@ function loadLevel(index){
   }
   wallMeshes.push({x,y,z:pz,len,h,launchSide:-side});
  });
- l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x49301d,.92,.02),0,-.2,0,group);const plankMats=[mat(0x9a6939,.9,.02),mat(0xb17a43,.9,.02),mat(0x82552f,.9,.02)];for(let j=0;j<4;j++){const px=-1.125+j*.75;box(.69,.09,2.94,plankMats[j%plankMats.length],px,.045,0,group);for(const pz of [-1.25,1.25]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),mat(0x35302a,.55,.45));nail.position.set(px,.1,pz);group.add(nail)}}movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})})
+ l.moving.forEach((m,i)=>{const group=new THREE.Group();group.position.set(m.x,m.y,m.z);worldGroup.add(group);box(3,.4,3,mat(0x49301d,.92,.02),0,-.2,0,group);const plankMats=[mat(0x9a6939,.9,.02),mat(0xb17a43,.9,.02),mat(0x82552f,.9,.02)];for(let j=0;j<4;j++){const px=-1.125+j*.75;box(.69,.09,2.94,plankMats[j%plankMats.length],px,.045,0,group);for(const pz of [-1.25,1.25]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),mat(0x35302a,.55,.45));nail.position.set(px,.1,pz);group.add(nail)}}movingMeshes.push({mesh:group,x:m.x,y:m.y,z:m.z,w:3,d:3,range:m.range,speed:m.speed,phase:i*1.8,baseX:m.x,lastX:m.x,moving:true})});
  // Obby obstacles are placed on solid platforms, away from checkpoint pads.
  (l.obstacles||[]).forEach((obstacle,i)=>{
   const p=l.platforms[obstacle.platform];if(!p)return;
