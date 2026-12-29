@@ -186,7 +186,7 @@ function upgradeCost(key){
 }
 function updateUpgradeUI(){
  $('star-bank').textContent=starBank;$('upgrade-wallet').textContent=starBank;
- for(const key of ['jump','extra','speed','dash']){
+ for(const key of ['jump','extra','speed','dash','fortune']){
   const max=key==='extra'?2:5,level=upgrades[key],button=document.querySelector('[data-upgrade="'+key+'"]');
   $(key+'-level').textContent='LEVEL '+level+' / '+max;
   button.textContent=level>=max?'MAXED':'UPGRADE · '+upgradeCost(key)+'★';
