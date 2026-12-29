@@ -12,10 +12,10 @@ app.innerHTML=`
    <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump / wall jump off marked walls</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
-  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="sound" class="mini-action" aria-label="Toggle sound" title="Toggle sound">♫</button><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
+  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><span class="bank-display">★ <b id="star-bank">0</b></span><button id="upgrades" class="mini-action upgrade-open" aria-label="Open upgrades" title="Star upgrades">⬆</button><button id="sound" class="mini-action" aria-label="Toggle sound" title="Toggle sound">♫</button><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
    <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="forward" aria-label="Move forward">▲</button><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="back" aria-label="Move backwards">▼</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
     <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">SHINOBI PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Master the rooftops. Bounce off walls to reach distant platforms.</p><button id="start">START RUN <span>→</span></button></div></div>
-    <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
+    <div class="upgrade-overlay hidden" id="upgrade-overlay"><div class="upgrade-card"><div class="upgrade-heading"><div><span class="mini-label">SHINOBI TRAINING</span><h2>UPGRADE <em>DOJO</em></h2><p>Spend collected stars to improve your ninja.</p></div><div class="upgrade-wallet">★ <b id="upgrade-wallet">0</b><small>STARS</small></div></div><div class="upgrade-list"><article class="upgrade-row"><div><b>Jump Height</b><small id="jump-level">LEVEL 0 / 5</small><p>Leap higher and reach tougher platforms.</p></div><button data-upgrade="jump">UPGRADE</button></article><article class="upgrade-row"><div><b>Extra Jumps</b><small id="extra-level">LEVEL 0 / 2</small><p>Gain another midair jump charge per level.</p></div><button data-upgrade="extra">UPGRADE</button></article><article class="upgrade-row"><div><b>Movement Speed</b><small id="speed-level">LEVEL 0 / 5</small><p>Move faster across every course.</p></div><button data-upgrade="speed">UPGRADE</button></article><article class="upgrade-row"><div><b>Dash Training</b><small id="dash-level">LEVEL 0 / 5</small><p>Longer, faster dashes with shorter cooldowns.</p></div><button data-upgrade="dash">UPGRADE</button></article></div><button id="close-upgrades" class="upgrade-close">BACK TO COURSE</button></div></div><div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
    </div><div class="stage-foot"><span>TIP: DRAG TO LOOK AROUND • TIME YOUR JUMPS</span><span>BEST <b id="best">—</b></span></div>
   </section>
  </section>
@@ -174,8 +174,25 @@ const cameraOffset=new THREE.Vector3(0,3.8,7.1)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
-let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,obstacleLaunchReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set()
-bestEl.textContent=best?formatTime(best):'—'
+let levelIndex=0,keys={},touch={left:false,right:false,jump:false,back:false,forward:false},started=false,finished=false,paused=false,elapsed=0,startTime=0,pausedAt=0,pausedTotal=0,dashUntil=0,dashReadyAt=0,wallJumpReadyAt=0,obstacleLaunchReadyAt=0,best=Number(safeStorageGet('roborun-3d-best')||0),checkpointZ=2,checkpointX=0,checkpointY=.06,checkpointTargetZ=0,checkpointTargetX=0,checkpointTargetY=.06,collected=new Set();
+const upgradeDefaults={jump:0,extra:0,speed:0,dash:0};
+let upgrades={...upgradeDefaults};try{upgrades={...upgradeDefaults,...JSON.parse(safeStorageGet('ninja-run-upgrades')||'{}')}}catch{}
+let starBank=Math.max(0,Number(safeStorageGet('ninja-run-star-bank')||0));
+let claimedStars=new Set();try{claimedStars=new Set(JSON.parse(safeStorageGet('ninja-run-claimed-stars')||'[]'))}catch{}
+let resumeAfterUpgrade=false;
+function upgradeCost(key){return 3+upgrades[key]*2}
+function updateUpgradeUI(){
+ $('star-bank').textContent=starBank;$('upgrade-wallet').textContent=starBank;
+ for(const key of ['jump','extra','speed','dash']){
+  const max=key==='extra'?2:5,level=upgrades[key],button=document.querySelector('[data-upgrade="'+key+'"]');
+  $(key+'-level').textContent='LEVEL '+level+' / '+max;
+  button.textContent=level>=max?'MAXED':'UPGRADE · '+upgradeCost(key)+'★';
+  button.disabled=level>=max||starBank<upgradeCost(key);
+  button.classList.toggle('maxed',level>=max);
+ }
+}
+function saveProgress(){safeStorageSet('ninja-run-upgrades',JSON.stringify(upgrades));safeStorageSet('ninja-run-star-bank',String(starBank));safeStorageSet('ninja-run-claimed-stars',JSON.stringify([...claimedStars]));updateUpgradeUI()}
+bestEl.textContent=best?formatTime(best):'—';updateUpgradeUI()
 function formatTime(ms){const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0')}
 function mat(color,roughness=.65,metalness=.15){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
 function makeGrassMaterial(){
@@ -464,7 +481,7 @@ function loadLevel(index){
     if(step===1){starX=x;starZ=z;starY=y+.06+1.02}
    }
   }
-  const gem=new THREE.Mesh(starGeo,tokenMat);gem.position.set(starX,starY,starZ);gem.rotation.x=Math.PI/2;gem.castShadow=true;worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:starY});
+  const gem=new THREE.Mesh(starGeo,tokenMat);gem.position.set(starX,starY,starZ);gem.rotation.x=Math.PI/2;gem.castShadow=true;gem.visible=!claimedStars.has(levelIndex+':'+i);worldGroup.add(gem);starMeshes.push({mesh:gem,index:i,baseY:starY});
  });
  // Traditional dojo entrance: two shoji-style wooden doors slide apart as the ninja approaches.
  const finishZ=-l.length;
@@ -515,11 +532,15 @@ function begin(){
 }
 $('start').onclick=begin
 function togglePause(){if(!started||finished)return;if(!paused){paused=true;pausedAt=performance.now();$('pause-overlay').classList.remove('hidden');$('pause').textContent='▶';statusEl.textContent='PAUSED'}else{paused=false;pausedTotal+=performance.now()-pausedAt;$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS'}}
-$('pause').onclick=togglePause;$('resume').onclick=togglePause
+$('pause').onclick=togglePause;$('resume').onclick=togglePause;
+function openUpgradeMenu(){resumeAfterUpgrade=started&&!finished&&!paused;if(resumeAfterUpgrade){paused=true;pausedAt=performance.now();$('pause').textContent='▶';statusEl.textContent='UPGRADING'}updateUpgradeUI();$('upgrade-overlay').classList.remove('hidden')}
+function closeUpgradeMenu(){$('upgrade-overlay').classList.add('hidden');if(resumeAfterUpgrade&&started&&!finished){paused=false;pausedTotal+=performance.now()-pausedAt;$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS'}resumeAfterUpgrade=false}
+$('upgrades').onclick=openUpgradeMenu;$('close-upgrades').onclick=closeUpgradeMenu;
+document.querySelectorAll('[data-upgrade]').forEach(button=>button.onclick=()=>{const key=button.dataset.upgrade,max=key==='extra'?2:5,cost=upgradeCost(key);if(upgrades[key]>=max||starBank<cost)return;starBank-=cost;upgrades[key]++;saveProgress();playSfx('checkpoint')});
 $('restart').onclick=()=>{loadLevel(levelIndex);begin()}
 $('next-level').onclick=()=>{if(levelIndex<levels.length-1){loadLevel(levelIndex+1);begin()}else{loadLevel(0);begin()}}
 function jump(){if(started&&!finished&&!paused)player.jumpBuffer=.18}
-function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){dashUntil=now+900;dashReadyAt=now+3000;player.vz=Math.min(player.vz,-11.5);statusEl.textContent='DASH BOOST!';playSfx('dash');say('Turbo boost!')}}
+function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){const duration=900+upgrades.dash*200,cooldown=Math.max(1750,3000-upgrades.dash*250),power=11.5+upgrades.dash*.9;dashUntil=now+duration;dashReadyAt=now+cooldown;player.vx+=-Math.sin(lookYaw)*power;player.vz+=-Math.cos(lookYaw)*power;statusEl.textContent='DASH BOOST!';playSfx('dash');say('Turbo boost!')}}
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!e.repeat&&k===' ')jump();if(!e.repeat&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))dash();if(!e.repeat&&k==='escape')togglePause();keys[k]=true;if(k==='r')$('restart').click()})
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()===' '&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const activePointers=new Set();const down=e=>{e.preventDefault();if(activePointers.has(e.pointerId))return;activePointers.add(e.pointerId);try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{if(!activePointers.has(e.pointerId))return;e.preventDefault();activePointers.delete(e.pointerId);if(activePointers.size===0){btn.classList.remove('pressed');if(c!=='jump'&&c!=='dash')touch[c]=false}};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,up))})
@@ -548,9 +569,10 @@ function update(dt){
  let moveForward=forward?1:reverse?-0.7:0,moveRight=steer;
  const inputLength=Math.hypot(moveForward,moveRight);
  if(inputLength>1){moveForward/=inputLength;moveRight/=inputLength}
- const moveSpeed=now<dashUntil?11.5:5.1;
- const targetVx=moveRight*5.2*Math.cos(lookYaw)-moveForward*moveSpeed*Math.sin(lookYaw);
- const targetVz=-moveRight*5.2*Math.sin(lookYaw)-moveForward*moveSpeed*Math.cos(lookYaw);
+ const moveSpeed=now<dashUntil?11.5+upgrades.dash*.9:5.1*(1+upgrades.speed*.07);
+ const strafeSpeed=5.2*(1+upgrades.speed*.05);
+ const targetVx=moveRight*strafeSpeed*Math.cos(lookYaw)-moveForward*moveSpeed*Math.sin(lookYaw);
+ const targetVz=-moveRight*strafeSpeed*Math.sin(lookYaw)-moveForward*moveSpeed*Math.cos(lookYaw);
  p.vx=THREE.MathUtils.damp(p.vx,targetVx,moveRight||moveForward?8:5,dt);
  p.vz=THREE.MathUtils.damp(p.vz,targetVz,moveRight||moveForward?8:10,dt);
  // Update moving platforms before physics so collisions and rider carry use their current positions.
@@ -559,7 +581,7 @@ function update(dt){
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
- if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;playSfx('jump')}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;playSfx('double');say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
+ if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2*(1+upgrades.jump*.09);p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1+upgrades.extra;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3*(1+upgrades.jump*.09);p.onGround=false;p.coyote=0;p.airJumps=1+upgrades.extra;p.jumpBuffer=0;playSfx('jump')}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1*(1+upgrades.jump*.09);p.airJumps--;p.jumpBuffer=0;playSfx('double');say('Midair jump!')}
  p.vy-=20*dt
  const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-16.5,16.5)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
@@ -576,7 +598,7 @@ function update(dt){
   }
  }
  // Refresh the midair jump whenever the ninja lands, so stepping off an edge always leaves a recovery jump.
- if(landedOn){p.airJumps=1;if(!wasOnGround)playSfx('jump')}
+ if(landedOn){p.airJumps=1+upgrades.extra;if(!wasOnGround)playSfx('jump')}
  p.ridingPlatform=landedOn
  // Every training obstacle launches the ninja on contact; spike/lava hazards remain separate.
  for(const obstacle of obstacleMeshes){
@@ -647,7 +669,7 @@ function update(dt){
  if(p.y< -7)respawn()
  const checkpointPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointTargetZ)<.01&&Math.abs(q.x-checkpointTargetX)<.01);
  if(checkpointZ===2&&p.onGround&&checkpointPlatform&&p.ridingPlatform===checkpointPlatform){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointPlatform.mesh.position.y+.06;statusEl.textContent='CHECKPOINT SAVED';playSfx('checkpoint');say('Checkpoint activated.')}
- for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;playSfx('star');say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
+ for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;const starId=levelIndex+':'+s.index;if(!claimedStars.has(starId)){claimedStars.add(starId);starBank++;saveProgress()}playSfx('star');say('Energy star collected!')}}
  if(p.z< -l.length){playSfx('finish');completeLevel()}
  // Open the dojo shoji doors smoothly when the player reaches the final approach.
  const distanceToFinish=l.length+p.z;
