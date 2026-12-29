@@ -660,12 +660,12 @@ function update(dt){
  robot.position.y+=p.onGround?Math.abs(Math.sin(performance.now()/1000*11))*.045*run:0;
  starMeshes.forEach(s=>{if(s.mesh.visible){s.mesh.rotation.y+=dt*1.8;s.mesh.rotation.x+=dt*.7;s.mesh.position.y=s.baseY+Math.sin(performance.now()/500+s.index)*.12}})
  lavaMeshes.forEach(v=>{const pulse=.85+Math.sin(performance.now()/260+v.phase)*.22;v.surface.material.emissiveIntensity=1.15*pulse;v.spikes.forEach((spike,i)=>{spike.material.emissiveIntensity=1.55*pulse;spike.scale.y=1+Math.sin(performance.now()/310+v.phase+i*.7)*.08})})
- // Subtle camera assist: look a little ahead in the direction of travel, while keeping manual look fully in control.
-  const assist=started&&!finished&&!paused?Math.min(1,Math.hypot(p.vx,p.vz)/5):0;
-  const focus=new THREE.Vector3(p.x*.45+p.vx*.18*assist,p.y+1.1,p.z-4+p.vz*.18*assist);
+ // Orbit the camera around the ninja: keep the player as the fixed pivot and rotate only the camera offset.
+  const focus=new THREE.Vector3(p.x,p.y+1.05,p.z);
   const offset=cameraOffset.clone().applyEuler(new THREE.Euler(lookPitch,lookYaw,0,'YXZ'));
   const target=focus.clone().add(offset);
-  camera.position.lerp(target,1-Math.exp(-4.4*dt));camera.lookAt(focus)
+  camera.position.lerp(target,1-Math.exp(-5.2*dt));
+  camera.lookAt(focus)
  if(now>=dashUntil&&(statusEl.textContent==='DASH BOOST!'||statusEl.textContent==='WALL JUMP!'))statusEl.textContent='RUN IN PROGRESS';const dashLeft=Math.max(0,dashReadyAt-now);const dashBtn=document.querySelector('.dash-btn');if(dashBtn){dashBtn.classList.toggle('charging',dashLeft>0);dashBtn.textContent=dashLeft>0?Math.ceil(dashLeft/1000)+'s':'DASH'}const progress=Math.min(100,Math.max(0,Math.floor((2-p.z)/l.length*100)));progressEl.textContent=progress+'%';progressBar.style.width=progress+'%';timerEl.textContent=formatTime(elapsed);starsEl.textContent=collected.size+' / 5'
 }
 function completeLevel(){finished=true;statusEl.textContent='COURSE COMPLETE';if(!best||elapsed<best){best=elapsed;safeStorageSet('roborun-3d-best',String(best));bestEl.textContent=formatTime(best)}$('finish-label').textContent=levelIndex===levels.length-1?'TOUR COMPLETE':'COURSE COMPLETE';$('finish-stats').textContent='TIME '+formatTime(elapsed)+' • '+collected.size+'/5 ENERGY STARS'+(best&&elapsed===best?' • NEW BEST!':'');$('next-level').textContent=levelIndex===levels.length-1?'PLAY TOUR AGAIN ↻':'NEXT COURSE →';finishOverlay.classList.remove('hidden');say(levelIndex===levels.length-1?'Pip: “Three courses cleared! I am officially impressed and slightly dizzy.”':'Bolt: “Finish gate! Another course conquered. Pip, take notes.”')}
