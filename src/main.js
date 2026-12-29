@@ -180,7 +180,10 @@ let upgrades={...upgradeDefaults};try{upgrades={...upgradeDefaults,...JSON.parse
 let starBank=Math.max(0,Number(safeStorageGet('ninja-run-star-bank')||0));
 let claimedStars=new Set();try{claimedStars=new Set(JSON.parse(safeStorageGet('ninja-run-claimed-stars')||'[]'))}catch{}
 let resumeAfterUpgrade=false;
-function upgradeCost(key){return 3+upgrades[key]*2}
+function upgradeCost(key){
+ const pricing={speed:{base:4,step:3},dash:{base:9,step:6},jump:{base:12,step:8},extra:{base:22,step:14}};
+ const tier=pricing[key];return tier.base+upgrades[key]*tier.step
+}
 function updateUpgradeUI(){
  $('star-bank').textContent=starBank;$('upgrade-wallet').textContent=starBank;
  for(const key of ['jump','extra','speed','dash']){
