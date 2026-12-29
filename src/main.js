@@ -170,7 +170,7 @@ for(const level of levels){
 }
 let scene,camera,renderer,clock,robot,robotParts=[],platformMeshes=[],bonusMeshes=[],movingMeshes=[],starMeshes=[],lavaMeshes=[],wallMeshes=[],obstacleMeshes=[],doorMeshes=[],worldGroup
 let lookYaw=0,lookPitch=0,lookPointer=null,lastLookX=0,lastLookY=0
-const cameraOffset=new THREE.Vector3(0,4.4,8.5)
+const cameraOffset=new THREE.Vector3(0,3.8,7.1)
 let player={x:0,y:0,z:2,vx:0,vy:0,vz:0,onGround:false,coyote:0,jumpBuffer:0,airJumps:1,ridingPlatform:null}
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch(error){console.warn('Local storage unavailable:',error);return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch(error){console.warn('Could not save local progress:',error)}}
