@@ -12,7 +12,7 @@ app.innerHTML=`
    <div class="controls"><p class="eyebrow">CONTROLS</p><div><kbd>W</kbd><kbd>↑</kbd><span>Move forward</span></div><div><kbd>A</kbd><kbd>D</kbd><span>Steer left / right</span></div><div><kbd>S</kbd><kbd>↓</kbd><span>Move backwards</span></div><div><kbd>SPACE</kbd><span>Jump / wall jump off marked walls</span></div><div><kbd>SHIFT</kbd><span>Dash (also on-screen button)</span></div><div><kbd>DRAG</kbd><span>Look around</span></div><div><kbd>R</kbd><span>Restart checkpoint</span></div></div>
    <button id="restart" class="restart">↻ RESTART COURSE</button>
   </aside>
-  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
+  <section class="stage-wrap"><div class="stage-head"><span><i class="live-dot">●</i> 3D COURSE <b id="course-name">SKYLINE SPRINT</b></span><span class="stage-actions"><span id="status">READY WHEN YOU ARE</span><button id="sound" class="mini-action" aria-label="Toggle sound" title="Toggle sound">♫</button><button id="pause" class="mini-action" aria-label="Pause game">Ⅱ</button></span></div>
    <div class="canvas-wrap" id="game-host"><div class="touch-controls"><div class="move-pad"><button class="touch-btn" data-control="forward" aria-label="Move forward">▲</button><button class="touch-btn" data-control="left" aria-label="Move left">◀</button><button class="touch-btn" data-control="back" aria-label="Move backwards">▼</button><button class="touch-btn" data-control="right" aria-label="Move right">▶</button></div><div class="right-pad"><button class="touch-btn dash-btn" data-control="dash">DASH</button><button class="touch-btn jump-btn" data-control="jump">JUMP</button></div></div>
     <div class="start-overlay" id="start-overlay"><div class="start-card"><span class="mini-label">SHINOBI PARKOUR LEAGUE</span><h2>Ready to<br><em>run?</em></h2><p>Master the rooftops. Bounce off walls to reach distant platforms.</p><button id="start">START RUN <span>→</span></button></div></div>
     <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><span class="mini-label">TAKE A BREATHER</span><h2>RUN<br><em>PAUSED</em></h2><button id="resume">RESUME RUN →</button></div></div><div class="finish-overlay hidden" id="finish-overlay"><div class="finish-card"><div class="trophy">★</div><p class="eyebrow" id="finish-label">COURSE COMPLETE</p><h2>YOU<br><em>NAILED IT!</em></h2><p id="finish-stats"></p><button id="next-level">NEXT COURSE →</button></div></div>
@@ -508,7 +508,7 @@ function begin(){
   if(!renderer||!scene||!camera)throw new Error('The 3D course did not finish initializing. Refresh the page and try again.');
   resize();
   renderer.render(scene,camera);
-  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;wallJumpReadyAt=0;startTime=performance.now();
+  started=true;finished=false;paused=false;elapsed=0;pausedTotal=0;dashUntil=0;dashReadyAt=0;wallJumpReadyAt=0;startTime=performance.now();if(soundEnabled){try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){audioContext??=new AudioCtx();audioContext.resume()}}catch{}}
   overlay.classList.add('hidden');finishOverlay.classList.add('hidden');$('pause-overlay').classList.add('hidden');$('pause').textContent='Ⅱ';statusEl.textContent='RUN IN PROGRESS';
   requestAnimationFrame(()=>{try{resize();renderer.render(scene,camera)}catch(error){showFatalError(error);started=false}});
  }catch(error){started=false;showFatalError(error)}
@@ -519,16 +519,29 @@ $('pause').onclick=togglePause;$('resume').onclick=togglePause
 $('restart').onclick=()=>{loadLevel(levelIndex);begin()}
 $('next-level').onclick=()=>{if(levelIndex<levels.length-1){loadLevel(levelIndex+1);begin()}else{loadLevel(0);begin()}}
 function jump(){if(started&&!finished&&!paused)player.jumpBuffer=.18}
-function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){dashUntil=now+900;dashReadyAt=now+3000;player.vz=Math.min(player.vz,-11.5);statusEl.textContent='DASH BOOST!';say('Turbo boost!')}}
+function dash(){const now=performance.now();if(started&&!finished&&!paused&&now>=dashReadyAt){dashUntil=now+900;dashReadyAt=now+3000;player.vz=Math.min(player.vz,-11.5);statusEl.textContent='DASH BOOST!';playSfx('dash');say('Turbo boost!')}}
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!e.repeat&&k===' ')jump();if(!e.repeat&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))dash();if(!e.repeat&&k==='escape')togglePause();keys[k]=true;if(k==='r')$('restart').click()})
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()===' '&&player.vy>2)player.vy*=.55})
 document.querySelectorAll('.touch-btn').forEach(btn=>{const c=btn.dataset.control;const activePointers=new Set();const down=e=>{e.preventDefault();if(activePointers.has(e.pointerId))return;activePointers.add(e.pointerId);try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('pressed');if(c==='jump')jump();else if(c==='dash')dash();else touch[c]=true};const up=e=>{if(!activePointers.has(e.pointerId))return;e.preventDefault();activePointers.delete(e.pointerId);if(activePointers.size===0){btn.classList.remove('pressed');if(c!=='jump'&&c!=='dash')touch[c]=false}};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,up))})
 function say(s){/* Commentary is disabled. */}
+let audioContext=null,soundEnabled=true;
+function playSfx(kind){
+ if(!soundEnabled)return;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  audioContext??=new AudioCtx();if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime,master=audioContext.createGain();
+  master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.12,now+.012);master.gain.exponentialRampToValueAtTime(.0001,now+.34);master.connect(audioContext.destination);
+  const notes={jump:[420,620],double:[560,880],dash:[180,720],star:[740,1120],checkpoint:[420,640,900],launch:[180,360],hit:[260,120],finish:[520,780,1040]};
+  (notes[kind]||[440]).forEach((freq,i)=>{const osc=audioContext.createOscillator(),gain=audioContext.createGain(),t=now+i*.075;osc.type=kind==='hit'?'sawtooth':'sine';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(60,freq*.72),t+.16);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(1/(i+1),t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.19);osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.2)});
+ }catch(error){/* Audio is optional; gameplay must continue if unavailable. */}
+}
+$('sound').onclick=()=>{soundEnabled=!soundEnabled;$('sound').textContent=soundEnabled?'♫':'♪';$('sound').classList.toggle('muted',!soundEnabled);if(soundEnabled)playSfx('star')};
 function respawn(){wallJumpReadyAt=0;player.x=checkpointX;player.y=checkpointY;player.z=checkpointZ;player.vx=0;player.vy=0;player.vz=0;player.onGround=true;player.coyote=.13;player.jumpBuffer=0;player.ridingPlatform=null;player.airJumps=1;dashUntil=0;dashReadyAt=0;say('Checkpoint respawned safely.')}
 function update(dt){
  if(!started||finished||paused)return
  const now=performance.now();elapsed=now-startTime-pausedTotal
- const p=player,l=levels[levelIndex],left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
+ const p=player,l=levels[levelIndex],wasOnGround=p.onGround,left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right
  const steer=Number(right)-Number(left);
  // Movement is camera-relative: forward follows the view direction and steering follows camera-right.
  const forward=keys.w||keys.arrowup||touch.forward,reverse=keys.s||keys.arrowdown||touch.back;
@@ -546,7 +559,7 @@ function update(dt){
  if(p.onGround)p.coyote=.13;else p.coyote=Math.max(0,p.coyote-dt)
  p.jumpBuffer=Math.max(0,p.jumpBuffer-dt)
  let wallContact=null;for(const wall of wallMeshes){if(Math.abs(p.x-wall.x)<1.7&&Math.abs(p.z-wall.z)<wall.len/2+.6&&p.y>wall.y-.3&&p.y<wall.y+wall.h-.15){wallContact={side:wall.launchSide};break}}
- if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
+ if(p.jumpBuffer>0&&wallContact&&now>=wallJumpReadyAt){p.vy=10.2;p.vx=wallContact.side*10.5;p.vz=-9.2;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;wallJumpReadyAt=now+350;statusEl.textContent='WALL JUMP!'}else if(p.jumpBuffer>0&&p.coyote>0){p.vy=8.3;p.onGround=false;p.coyote=0;p.airJumps=1;p.jumpBuffer=0;playSfx('jump')}else if(p.jumpBuffer>0&&p.airJumps>0){p.vy=7.1;p.airJumps=0;p.jumpBuffer=0;playSfx('double');say('Pip: “DOUBLE JUMP! That robot has springs in its springs!”')}
  p.vy-=20*dt
  const oldX=p.x,oldY=p.y,oldZ=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.x=THREE.MathUtils.clamp(p.x,-16.5,16.5)
  // Keep the player beside a wall while airborne so a wall jump can be triggered reliably.
@@ -563,7 +576,7 @@ function update(dt){
   }
  }
  // Refresh the midair jump whenever the ninja lands, so stepping off an edge always leaves a recovery jump.
- if(landedOn){p.airJumps=1}
+ if(landedOn){p.airJumps=1;if(!wasOnGround)playSfx('jump')}
  p.ridingPlatform=landedOn
  // Every training obstacle launches the ninja on contact; spike/lava hazards remain separate.
  for(const obstacle of obstacleMeshes){
@@ -624,18 +637,18 @@ function update(dt){
    p.vx=launchX*14;
    p.vz=launchZ*14;
    p.vy=11.5;p.onGround=false;p.ridingPlatform=null;p.coyote=0;
-   obstacleLaunchReadyAt=now+850;
+   obstacleLaunchReadyAt=now+850;playSfx('launch');
    statusEl.textContent=obstacle.type.toUpperCase()+' LAUNCH!';
    break;
   }
  }
  const lavaHit=lavaMeshes.find(v=>Math.abs(p.x-v.x)<v.w/2+.22&&Math.abs(p.z-v.z)<v.d/2+.22&&Math.abs(p.y-v.top)<.48);
- if(lavaHit){respawn();statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
+ if(lavaHit){respawn();playSfx('hit');statusEl.textContent='LAVA! BACK TO CHECKPOINT'}
  if(p.y< -7)respawn()
  const checkpointPlatform=platformMeshes.find(q=>Math.abs(q.z-checkpointTargetZ)<.01&&Math.abs(q.x-checkpointTargetX)<.01);
- if(checkpointZ===2&&p.onGround&&checkpointPlatform&&p.ridingPlatform===checkpointPlatform){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointPlatform.mesh.position.y+.06;statusEl.textContent='CHECKPOINT SAVED';say('Checkpoint activated.')}
- for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
- if(p.z< -l.length){completeLevel()}
+ if(checkpointZ===2&&p.onGround&&checkpointPlatform&&p.ridingPlatform===checkpointPlatform){checkpointZ=checkpointTargetZ;checkpointX=checkpointTargetX;checkpointY=checkpointPlatform.mesh.position.y+.06;statusEl.textContent='CHECKPOINT SAVED';playSfx('checkpoint');say('Checkpoint activated.')}
+ for(const s of starMeshes){if(collected.has(s.index))continue;if(Math.hypot(p.x-s.mesh.position.x,p.y+1-s.mesh.position.y,p.z-s.mesh.position.z)<1){collected.add(s.index);s.mesh.visible=false;playSfx('star');say('Bolt: “Energy star! Shiny, stylish, and totally earned.”')}}
+ if(p.z< -l.length){playSfx('finish');completeLevel()}
  // Open the dojo shoji doors smoothly when the player reaches the final approach.
  const distanceToFinish=l.length+p.z;
  const doorApproach=THREE.MathUtils.clamp((12-distanceToFinish)/8,0,1);
